@@ -318,9 +318,7 @@
       glyphSprites.clear();
     }
     const diameter = Math.min(width - 12, heroHeight * .550469);
-    const radius = width <= 700
-      ? Math.min((width - 36) * .41, diameter * .385)
-      : diameter * .425;
+    const radius = diameter * (width <= 700 ? .30 : .425);
     if (!ring) ring = new Ring(width, height, radius);
     else { ring.width = width; ring.height = height; ring.radius = radius; ring.x = clamp(ring.x, radius + 16, width - radius - 16); ring.y = clamp(ring.y, radius + 16, height - radius - 16); }
     if (!glyphs || Math.abs(radius - glyphRadius) > .01) {
