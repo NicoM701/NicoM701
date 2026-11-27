@@ -291,7 +291,10 @@
     (document.hidden?audio.suspend():audio.resume()).catch(()=>{});
   });
   const themes = [['#000000','#ffffff'],['#163cff','#ffffff'],['#ff3b30','#ffffff'],['#d7ff00','#111111'],['#7c3aed','#ffffff'],['#00d9ff','#001018'],['#ff6a00','#ffffff'],['#ff4fa3','#19000c']];
-  const font = '400 26px "Helvetica Neue", Helvetica, Arial, sans-serif';
+  const fontFamily = '"Helvetica Neue", Helvetica, Arial, sans-serif';
+  const makeFont = size => `400 ${size}px ${fontFamily}`;
+  const baseFont = makeFont(26);
+  let ringFont = baseFont, ringFontSize = 26;
   const clearMain = () => {
     if (!dirtyRect) return;
     ctx.clearRect(dirtyRect.x, dirtyRect.y, dirtyRect.w, dirtyRect.h);
@@ -310,18 +313,26 @@
       canvasW = nextW; canvasH = nextH; canvasDpr = dpr;
       canvas.width = nextW; canvas.height = nextH; ctx.setTransform(dpr,0,0,dpr,0,0);
       canvas.style.height=`${height}px`;
-      ctx.font = font;
+      ctx.font = ringFont;
       dirtyRect = null;
       glyphSprites.clear();
     }
     const diameter = Math.min(width - 12, heroHeight * .550469);
-    const radius = diameter * (width <= 700 ? .3125 : .425);
+    const radius = width <= 700
+      ? Math.min((width - 36) * .41, diameter * .385)
+      : diameter * .425;
     if (!ring) ring = new Ring(width, height, radius);
     else { ring.width = width; ring.height = height; ring.radius = radius; ring.x = clamp(ring.x, radius + 16, width - radius - 16); ring.y = clamp(ring.y, radius + 16, height - radius - 16); }
     if (!glyphs || Math.abs(radius - glyphRadius) > .01) {
       glyphRadius = radius;
-      ctx.font = font;
-      glyphs = typeset(window.PORTFOLIO.text, c => ctx.measureText(c).width, radius, 26);
+      ctx.font = baseFont;
+      const text = window.PORTFOLIO.text;
+      const baseTotal = Array.from(text).reduce((sum, ch) => sum + ctx.measureText(ch).width, 0);
+      const rawSize = clamp(26 * Math.min(1, (TAU * radius - 20) / Math.max(1, baseTotal)), 12, 26);
+      ringFontSize = Math.floor(rawSize * 2) / 2;
+      ringFont = makeFont(ringFontSize);
+      ctx.font = ringFont;
+      glyphs = typeset(text, c => ctx.measureText(c).width, radius, ringFontSize);
       glyphSprites.clear();
     }
     ring.onCollision=velocity=>{if(!document.hidden)bounceSound(audio,velocity);};
@@ -375,16 +386,16 @@
     ring.drag=null;delete canvas.dataset.dragging;delete hitTarget.dataset.dragging;
   };
   const getSprite = (g, color, dpr) => {
-    const key = `${color}\0${g.letter}\0${g.scale.toFixed(4)}`;
+    const key = `${color}\0${ringFontSize}\0${g.letter}\0${g.scale.toFixed(4)}`;
     let sprite = glyphSprites.get(key);
     if (sprite) return sprite;
-    ctx.font = font;
-    const sw = Math.ceil(Math.max(4, ctx.measureText(g.letter).width * g.scale)) + 12, sh = 40;
+    ctx.font = ringFont;
+    const sw = Math.ceil(Math.max(4, ctx.measureText(g.letter).width * g.scale)) + 12, sh = Math.ceil(ringFontSize * 1.65) + 6;
     const sc = document.createElement('canvas');
     sc.width = Math.ceil(sw * dpr); sc.height = Math.ceil(sh * dpr);
     const sctx = sc.getContext('2d');
-    sctx.setTransform(dpr,0,0,dpr,0,0); sctx.font = font; sctx.textAlign = 'center'; sctx.textBaseline = 'middle'; sctx.fillStyle = color;
-    sctx.translate(sw / 2, sh / 2); sctx.scale(g.scale, 1); sctx.fillText(g.letter, 0, 0);
+    sctx.setTransform(dpr,0,0,dpr,0,0); sctx.font = ringFont; sctx.textAlign = 'center'; sctx.textBaseline = 'middle'; sctx.fillStyle = color;
+    sctx.translate(sw / 2, sh / 2); sctx.scale(g.scale, g.scale); sctx.fillText(g.letter, 0, 0);
     sprite = {canvas: sc, sw, sh};
     glyphSprites.set(key, sprite);
     return sprite;
@@ -398,7 +409,7 @@
       context.restore();
       return;
     }
-    context.save();context.translate(x,y);context.rotate(rotation);context.scale(g.scale,1);context.fillText(g.letter,0,0);context.restore();
+    context.save();context.translate(x,y);context.rotate(rotation);context.scale(g.scale,g.scale);context.fillText(g.letter,0,0);context.restore();
   };
   const animate = now => {
     const elapsed = last === null ? 16.667 : clamp(now - last, 0, 1000); last = now;
@@ -408,7 +419,7 @@
     if (!document.hidden) {
       if (burst) {
         const age=now-burst.time;
-        burstContext.clearRect(0,0,innerWidth,innerHeight);burstContext.font=font;burstContext.textAlign='center';burstContext.textBaseline='middle';burstContext.fillStyle=themes[theme][1];
+        burstContext.clearRect(0,0,innerWidth,innerHeight);burstContext.font=ringFont;burstContext.textAlign='center';burstContext.textBaseline='middle';burstContext.fillStyle=themes[theme][1];
         burstContext.globalAlpha=clamp(1-(age-1300)/600,0,1);
         burst.pieces.forEach(p=>{
           p.vy+=.00145*elapsed;p.x+=p.vx*elapsed;p.y+=p.vy*elapsed;p.rotation+=p.spin*elapsed;
@@ -423,11 +434,12 @@
           clearMain();
           const onScreen = ring.y + pageTop + ring.radius + 48 > 0 && ring.y + pageTop - ring.radius - 48 < innerHeight;
           if (onScreen) {
-            ctx.font=font;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=themes[theme][1];
+            ctx.font=ringFont;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=themes[theme][1];
             contour=sampleContour(a=>ring.point(a));
             let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
             for(let i=0;i<contour.points.length;i++){const pt=contour.points[i];if(pt.x<minX)minX=pt.x;if(pt.x>maxX)maxX=pt.x;if(pt.y<minY)minY=pt.y;if(pt.y>maxY)maxY=pt.y;}
-            const x0=Math.max(0,Math.floor(minX-32)),y0=Math.max(0,Math.floor(minY-32)),x1=Math.min(width,Math.ceil(maxX+32)),y1=Math.min(height,Math.ceil(maxY+32));
+            const clearPad=Math.max(24,Math.ceil(ringFontSize*1.3));
+            const x0=Math.max(0,Math.floor(minX-clearPad)),y0=Math.max(0,Math.floor(minY-clearPad)),x1=Math.min(width,Math.ceil(maxX+clearPad)),y1=Math.min(height,Math.ceil(maxY+clearPad));
             if(x1>x0&&y1>y0)dirtyRect={x:x0,y:y0,w:x1-x0,h:y1-y0};
             glyphs.forEach(g=>{const p=pose(g.angle+ring.rotation);drawGlyph(g,p.x,p.y,p.rotation);});
           }

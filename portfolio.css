@@ -42,7 +42,7 @@ body { overflow: visible; touch-action: pan-y; background: var(--bg); }
 .collage-item[data-id="pulsar-mouse"] { filter: drop-shadow(0 3px 3px rgb(0 0 0 / .13)); }
 .collage-item[data-id="pulsar-mouse"] img { filter: none; }
 @media(max-width:760px) {
-  .ball-playground { min-height: 720px; }
+  .ball-playground { min-height: 620px; }
   #references { padding: 48px 5vw; }
   .reference-grid { grid-template-columns: 1fr; gap: 64px; }
   .reference-page + .reference-page { margin-top: 64px; }

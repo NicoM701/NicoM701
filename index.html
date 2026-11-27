@@ -996,7 +996,7 @@
       filter: brightness(0) invert(1) !important;
     }
   </style>
-<link rel="stylesheet" href="portfolio.css?v=17" />
+<link rel="stylesheet" href="portfolio.css?v=18" />
 </head>
 <body>
   <section id="ball-playground" class="ball-playground" aria-label="Interaktiver Textball">
@@ -1200,8 +1200,40 @@
     (() => {
       const STAGE_WIDTH = 1320;
       const STAGE_HEIGHT = 660;
+      const MOBILE_STAGE_WIDTH = 520;
+      const MOBILE_STAGE_HEIGHT = 760;
       const DESKTOP_VISUAL_OFFSET_X = 34;
-      const MOBILE_FOCUS_X = 442.88 + 286 / 2;
+      const MOBILE_LAYOUT = {
+        "quote-poster": { x: 16, y: 24, w: 230, r: -2, z: 6 },
+        "old-nm-logo": { x: 210, y: 12, w: 48, r: 8, z: 59 },
+        "drop-macbook-pro-silver": { x: 244, y: 22, w: 168, r: -6, z: 36 },
+        "unhappy-sticker": { x: 342, y: 10, w: 62, r: 10, z: 70 },
+        "discord-pride": { x: 424, y: 22, w: 78, r: 0, z: 95 },
+        "drop-pb": { x: 382, y: 88, w: 118, r: 4, z: 41 },
+        "drop-hcwoavvwuaaeuxs": { x: 22, y: 142, w: 116, r: -8, z: 1 },
+        "booba-emote": { x: 16, y: 128, w: 48, r: -12, z: 112 },
+        "madeira-photo": { x: 158, y: 126, w: 196, r: -2, z: 37 },
+        "claude": { x: 128, y: 192, w: 38, r: 10, z: 171 },
+        "speed-glasses": { x: 304, y: 136, w: 94, r: 11, z: 42 },
+        "codex": { x: 356, y: 184, w: 38, r: 0, z: 128 },
+        "pulsar-mouse": { x: 78, y: 236, w: 118, r: -4, z: 45 },
+        "signature-nico": { x: 220, y: 318, w: 72, r: -5, z: 65 },
+        "t3-code-nightly": { x: 344, y: 254, w: 54, r: -8, z: 132 },
+        "phone": { x: 384, y: 248, w: 110, r: 9, z: 107 },
+        "github": { x: 462, y: 446, w: 38, r: -10, z: 132 },
+        "minecraft": { x: 36, y: 310, w: 42, r: -6, z: 21 },
+        "nico-times": { x: 18, y: 342, w: 220, r: -4, z: 11 },
+        "maple-leaf": { x: 170, y: 356, w: 86, r: 16, z: 46 },
+        "keychron-k4": { x: 204, y: 384, w: 194, r: -6, z: 63 },
+        "aluminum-can": { x: 248, y: 448, w: 72, r: -8, z: 41 },
+        "subway-photo": { x: 274, y: 486, w: 226, r: -1, z: 16 },
+        "wolf-illustration": { x: 118, y: 472, w: 144, r: 8, z: 20 },
+        "pixel-eyes": { x: 22, y: 500, w: 116, r: 10, z: 41 },
+        "drop-gfpocjmpu4sm8tct5sugy-1034-irzxs": { x: 28, y: 562, w: 100, r: -6, z: 87 },
+        "love-emote": { x: 164, y: 634, w: 62, r: 6, z: 111 },
+        "shargeek-charger": { x: 246, y: 616, w: 66, r: 5, z: 124 },
+        "peepo-shy": { x: 344, y: 654, w: 56, r: -8, z: 122 }
+      };
       const STORAGE_KEY = "draggable-moodboard-layout-v6";
       const board = document.querySelector("#moodboard");
       const viewport = board.parentElement;
@@ -1210,8 +1242,8 @@
       const alphaHitCanvases = new WeakMap();
       let active = null;
       let cameraPan = null;
-      const camera = { left: 0, top: 0, scale: 1, mobile: false };
-      const mobileQuery = window.matchMedia("(hover: none), (pointer: coarse), (max-width: 760px)");
+      const camera = { left: 0, top: 0, scale: 1, mobile: false, layoutMode: null };
+      const isPortraitMobile = () => window.innerWidth <= 760 || (window.innerWidth < window.innerHeight && window.innerWidth <= 900);
       let topZ = Math.max(...items.map((item) => Number(getComputedStyle(item).zIndex) || 1));
 
       const toNumber = (value) => Number.parseFloat(String(value).replace("px", ""));
@@ -1297,6 +1329,8 @@
         initial.set(item.dataset.id, {
           x: toNumber(styles.left),
           y: toNumber(styles.top),
+          w: toNumber(styles.width),
+          r: toNumber(styles.getPropertyValue("--r")),
           z: Number(styles.zIndex) || 1
         });
         item.style.left = `${toNumber(styles.left)}px`;
@@ -1308,18 +1342,25 @@
 
       const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
 
-      const clampCamera = () => {
-        if (!camera.mobile) return;
-        const scaledWidth = STAGE_WIDTH * camera.scale;
-        const scaledHeight = STAGE_HEIGHT * camera.scale;
-        const inset = 72;
-        const minLeft = Math.min(window.innerWidth - scaledWidth - inset, inset);
-        const maxLeft = inset;
-        const minTop = Math.min(viewport.clientHeight - scaledHeight - inset, inset);
-        const maxTop = inset;
-        camera.left = clamp(camera.left, minLeft, maxLeft);
-        camera.top = clamp(camera.top, minTop, maxTop);
+      const applyLayoutMode = (useMobile) => {
+        const mode = useMobile ? "mobile" : "desktop";
+        if (camera.layoutMode === mode) return;
+        camera.layoutMode = mode;
+        document.documentElement.style.setProperty("--stage-w", `${useMobile ? MOBILE_STAGE_WIDTH : STAGE_WIDTH}px`);
+        document.documentElement.style.setProperty("--stage-h", `${useMobile ? MOBILE_STAGE_HEIGHT : STAGE_HEIGHT}px`);
+        items.forEach((item) => {
+          const entry = useMobile ? MOBILE_LAYOUT[item.dataset.id] : initial.get(item.dataset.id);
+          if (!entry) return;
+          item.style.left = `${entry.x}px`;
+          item.style.top = `${entry.y}px`;
+          item.style.width = `${entry.w}px`;
+          item.style.setProperty("--r", `${entry.r}deg`);
+          item.style.zIndex = entry.z;
+        });
+        topZ = Math.max(...items.map((item) => Number(getComputedStyle(item).zIndex) || 1));
       };
+
+      const clampCamera = () => {};
 
       const applyCamera = () => {
         document.documentElement.style.setProperty("--stage-scale", camera.scale.toFixed(4));
@@ -1329,52 +1370,29 @@
       };
 
       const fitStage = () => {
-        const useMobileStage = mobileQuery.matches;
-        const previous = { ...camera };
-        const scale = useMobileStage
-          ? clamp(Math.max(window.innerWidth / 760, viewport.clientHeight / 960), 0.54, 0.84)
-          : Math.min(window.innerWidth / STAGE_WIDTH, viewport.clientHeight / STAGE_HEIGHT, 1);
-
-        camera.mobile = useMobileStage;
-        camera.scale = scale;
+        const useMobileStage = isPortraitMobile();
+        applyLayoutMode(useMobileStage);
+        camera.mobile = false;
 
         if (useMobileStage) {
-          if (!previous.mobile) {
-            camera.left = window.innerWidth / 2 - MOBILE_FOCUS_X * scale;
-            camera.top = (viewport.clientHeight - STAGE_HEIGHT * scale) / 2;
-          } else {
-            const centerX = (window.innerWidth / 2 - previous.left) / previous.scale;
-            const centerY = (viewport.clientHeight / 2 - previous.top) / previous.scale;
-            camera.left = window.innerWidth / 2 - centerX * scale;
-            camera.top = viewport.clientHeight / 2 - centerY * scale;
-          }
-          clampCamera();
+          const scale = Math.min((window.innerWidth - 16) / MOBILE_STAGE_WIDTH, (viewport.clientHeight - 48) / MOBILE_STAGE_HEIGHT, 1);
+          camera.scale = scale;
+          camera.left = (window.innerWidth - MOBILE_STAGE_WIDTH * scale) / 2;
+          camera.top = (viewport.clientHeight - MOBILE_STAGE_HEIGHT * scale) / 2 - 8;
           applyCamera();
           return;
         }
 
+        const scale = Math.min(window.innerWidth / STAGE_WIDTH, viewport.clientHeight / STAGE_HEIGHT, 1);
+        camera.scale = scale;
         camera.left = (window.innerWidth - STAGE_WIDTH * scale) / 2 + DESKTOP_VISUAL_OFFSET_X * scale;
         camera.top = (viewport.clientHeight - STAGE_HEIGHT * scale) / 2;
         applyCamera();
       };
 
-      const panCamera = (deltaX, deltaY) => {
-        if (!camera.mobile) return;
-        camera.left += deltaX;
-        camera.top += deltaY;
-        clampCamera();
-        applyCamera();
-      };
+      const panCamera = () => {};
 
-      const startCameraPan = (event) => {
-        if (!camera.mobile) return;
-        cameraPan = {
-          pointerId: event.pointerId,
-          clientX: event.clientX,
-          clientY: event.clientY
-        };
-        board.setPointerCapture(event.pointerId);
-      };
+      const startCameraPan = () => {};
 
       const endCameraPan = (event) => {
         if (!cameraPan || cameraPan.pointerId !== event.pointerId) return false;
@@ -1386,7 +1404,8 @@
 
       const stagePoint = (event) => {
         const rect = board.getBoundingClientRect();
-        const scale = camera.scale || rect.width / STAGE_WIDTH;
+        const baseWidth = camera.layoutMode === "mobile" ? MOBILE_STAGE_WIDTH : STAGE_WIDTH;
+        const scale = camera.scale || rect.width / baseWidth;
         return {
           x: (event.clientX - rect.left) / scale,
           y: (event.clientY - rect.top) / scale,
@@ -1523,13 +1542,12 @@
       });
 
       window.addEventListener("resize", fitStage);
-      mobileQuery.addEventListener("change", fitStage);
       fitStage();
     })();
   </script>
 <script src="portfolio-config.js?v=6"></script>
 <script src="portfolio.js?v=18"></script>
-<script src="softbody.js?v=21"></script>
+<script src="softbody.js?v=22"></script>
 
 </body>
 </html>

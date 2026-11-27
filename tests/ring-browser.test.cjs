@@ -3,18 +3,19 @@ const assert=require('node:assert/strict');
 const vm=require('node:vm');
 const fs=require('node:fs');
 const path=require('node:path');
-function browser(source){
+function browser(source,opts={}){
  let top=0,frame;const events={},overlays=[];
- const context=()=>({draws:0,setTransform(){},clearRect(){},save(){},restore(){},translate(){},rotate(){},scale(){},fillText(){this.draws++;},measureText(){return {width:8};}});
+ const width=opts.width??1200,height=opts.height??800,charWidth=opts.charWidth??8,text=opts.text??'test ring text';
+ const context=()=>({draws:0,fonts:[],scales:[],_font:'',set font(v){this._font=v;},get font(){return this._font;},setTransform(){},clearRect(){},save(){},restore(){},translate(){},rotate(){},scale(x,y){this.scales.push([x,y]);},fillText(){this.draws++;this.fonts.push(this._font);},measureText(){return {width:charWidth};}});
  const makeCanvas=()=>{const ctx=context();return {ctx,hidden:false,dataset:{},style:{},getContext:()=>ctx,addEventListener(){},setAttribute(){},hasPointerCapture:()=>false};};
- const page={clientWidth:1200,clientHeight:800,addEventListener(){},getBoundingClientRect:()=>({top,left:0})};
+ const page={clientWidth:width,clientHeight:height,addEventListener(){},getBoundingClientRect:()=>({top,left:0})};
  const canvas=makeCanvas();canvas.parentElement=page;
  const hit={dataset:{},style:{}};
  const colors=[];
  const style={setProperty(name,value){if(name==='--mac-tint')colors.push(value);}};
  const document={hidden:false,documentElement:{style},body:{append:c=>overlays.push(c)},addEventListener(){},createElement:makeCanvas,
- querySelector:selector=>selector==='#softbody'?canvas:selector==='#ball-hit-target'?hit:{getBoundingClientRect:()=>({top:top+(selector==='#references'?800:890)})}};
- const env={document,window:{PORTFOLIO:{text:'test ring text'}},innerHeight:800,innerWidth:1200,devicePixelRatio:1,performance:{now:()=>0},matchMedia:()=>({matches:false}),ResizeObserver:class{observe(){}},requestAnimationFrame:cb=>{frame=cb;},addEventListener:(name,cb)=>{events[name]=cb;}};
+ querySelector:selector=>selector==='#softbody'?canvas:selector==='#ball-hit-target'?hit:{getBoundingClientRect:()=>({top:top+(selector==='#references'?height:height+90)})}};
+ const env={document,window:{PORTFOLIO:{text}},innerHeight:height,innerWidth:width,devicePixelRatio:1,performance:{now:()=>0},matchMedia:()=>({matches:false}),ResizeObserver:class{observe(){}},requestAnimationFrame:cb=>{frame=cb;},addEventListener:(name,cb)=>{events[name]=cb;}};
  vm.runInNewContext(source,env);
  return {canvas,hit,overlays,colors,tick:time=>frame(time),scroll:y=>{top=-y;}};
 }
@@ -100,4 +101,19 @@ test('off-screen ring skips glyph drawing while continuing physics and tint upda
  b.scroll(0);
  b.tick(2416);
  assert.ok(b.canvas.ctx.draws>pausedDraws);
+});
+
+test('narrow mobile viewport scales font size proportionally without horizontal squishing',()=>{
+ const deText='Hi, das ist das Portfolio von NicoM701 mit ausgewählten Arbeiten und ein paar persönlichen Dingen, die ich nutze und mag';
+ const b=browser(source,{width:412,height:820,text:deText,charWidth:12});
+ b.tick(0);
+ assert.ok(b.canvas.ctx.draws>0);
+ assert.ok(b.canvas.ctx.scales.length>0);
+ for(const [sx,sy] of b.canvas.ctx.scales){
+  assert.equal(sx,sy,`expected uniform scale, got [${sx}, ${sy}]`);
+ }
+ const fontMatch=b.canvas.ctx.fonts[0].match(/400 ([\d.]+)px/);
+ assert.ok(fontMatch);
+ const fontSize=Number(fontMatch[1]);
+ assert.ok(fontSize>=12&&fontSize<26,`expected reduced proportional fontSize, got ${fontSize}`);
 });
