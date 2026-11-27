@@ -3,17 +3,17 @@ html { overflow-x: clip; overflow-y: auto; touch-action: pan-y; overscroll-behav
 body { overflow: visible; touch-action: pan-y; background: var(--bg); }
 .page { height: 100%; background: transparent; overflow: clip; }
 .toolbar { position: absolute; }
-.moodboard { touch-action: pan-y; }
+.moodboard { touch-action: pan-y; contain: layout style; }
 .ball-playground { position: relative; width: 100%; height: 100svh; min-height: 660px; overflow: visible; touch-action: pan-y; }
 #softbody { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
 #softbody:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
-#ball-hit-target { position: absolute; border-radius: 50%; touch-action: none; cursor: grab; z-index: 3; }
+#ball-hit-target { position: absolute; left: 0; top: 0; border-radius: 50%; touch-action: none; cursor: grab; z-index: 3; }
 #ball-hit-target[data-dragging] { cursor: grabbing; }
 #references { max-width: 1600px; margin: auto; padding: 90px 4vw 60px; }
 .reference-page { position: relative; scroll-margin-top: clamp(40px,8svh,90px); }
 .reference-page + .reference-page { margin-top: 90px; }
 .reference-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 5vw; }
-.reference { position: relative; aspect-ratio: 1.36; min-width: 0; width: 100%; }
+.reference { position: relative; aspect-ratio: 1.36; min-width: 0; width: 100%; contain: layout style; }
 .device { position: absolute; }
 .device > img { position: relative; width: 100%; display: block; pointer-events: none; z-index: 2; }
 .device .screen { position: absolute; overflow: hidden; background: #080808; z-index: 3; }
@@ -37,6 +37,8 @@ body { overflow: visible; touch-action: pan-y; background: var(--bg); }
 .collage-item[hidden] { display: none; }
 .collage-item .image-card { border: 0; background: transparent; box-shadow: none; }
 .collage-item:has(.image-card), .collage-item:has(.image-card):hover, .collage-item:has(.image-card).is-dragging { filter: none; }
+.collage-item:has(.asset-sticker), .collage-item:has(.asset-sticker):hover, .collage-item:has(.asset-sticker).is-dragging { filter: none; }
+.collage-item[data-id="love-emote"] img, .collage-item[data-id="peepo-shy"] img, .collage-item[data-id="booba-emote"] img { filter: none; }
 .collage-item[data-id="pulsar-mouse"] { filter: drop-shadow(0 3px 3px rgb(0 0 0 / .13)); }
 .collage-item[data-id="pulsar-mouse"] img { filter: none; }
 @media(max-width:760px) {

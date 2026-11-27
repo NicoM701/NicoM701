@@ -16,7 +16,7 @@ function browser(source){
  querySelector:selector=>selector==='#softbody'?canvas:selector==='#ball-hit-target'?hit:{getBoundingClientRect:()=>({top:top+(selector==='#references'?800:890)})}};
  const env={document,window:{PORTFOLIO:{text:'test ring text'}},innerHeight:800,innerWidth:1200,devicePixelRatio:1,performance:{now:()=>0},matchMedia:()=>({matches:false}),ResizeObserver:class{observe(){}},requestAnimationFrame:cb=>{frame=cb;},addEventListener:(name,cb)=>{events[name]=cb;}};
  vm.runInNewContext(source,env);
- return {canvas,overlays,colors,tick:time=>frame(time),scroll:y=>{top=-y;}};
+ return {canvas,hit,overlays,colors,tick:time=>frame(time),scroll:y=>{top=-y;}};
 }
 const source=fs.readFileSync(path.join(__dirname,'../softbody.js'),'utf8');
 test('scrolling past the hero keeps the ring bouncing and changing the Mac tint',()=>{
@@ -69,4 +69,35 @@ test('collage waits for both the slow image and the video poster before revealin
  finishPoster();
  await new Promise(setImmediate);
  assert.equal(reveal,true);
+});
+
+test('first animation frame uses nominal step regardless of page-load timestamp',()=>{
+ const b=browser(source);
+ b.tick(900);
+ const st=b.canvas.textRing.getState();
+ assert.ok(st.y<st.radius+30,`expected ring near top after first frame, got y=${st.y}`);
+});
+
+test('hit target updates transform without writing layout-invalidating left/top',()=>{
+ const b=browser(source);
+ for(let t=0;t<=160;t+=16)b.tick(t);
+ assert.equal(b.hit.style.left,undefined);
+ assert.equal(b.hit.style.top,undefined);
+ assert.match(b.hit.style.transform,/^translate3d\(/);
+});
+
+test('off-screen ring skips glyph drawing while continuing physics and tint updates',()=>{
+ const b=browser(source);
+ b.tick(0);
+ const beforeDraws=b.canvas.ctx.draws;
+ assert.ok(beforeDraws>0);
+ b.scroll(1000);
+ b.tick(16);
+ const pausedDraws=b.canvas.ctx.draws;
+ for(let time=32;time<=2400;time+=16)b.tick(time);
+ assert.equal(b.canvas.ctx.draws,pausedDraws);
+ assert.ok(b.colors.length>0);
+ b.scroll(0);
+ b.tick(2416);
+ assert.ok(b.canvas.ctx.draws>pausedDraws);
 });

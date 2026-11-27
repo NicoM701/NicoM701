@@ -274,8 +274,9 @@
   const canvas = document.querySelector('#softbody'), ctx = canvas.getContext('2d');
   const hitTarget = document.querySelector('#ball-hit-target');
   const page = canvas.parentElement, reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  let width, height, heroFloor, ring, glyphs, last = 0, burst = null, theme = 0;
-  let burstCanvas,burstContext;
+  let width, height, heroFloor, ring, glyphs, last = null, burst = null, theme = 0;
+  let burstCanvas,burstContext,canvasW=0,canvasH=0,canvasDpr=1,glyphRadius=-1,hitSize=-1,hitX=NaN,hitY=NaN,dirtyRect=null;
+  const glyphSprites=new Map(),useSprites=typeof ctx.drawImage==='function';
   let audio;
   const unlockAudio=()=>{
     const Audio=window.AudioContext || window.webkitAudioContext;
@@ -285,12 +286,17 @@
   document.addEventListener('pointerdown',unlockAudio,{once:true,capture:true,passive:true});
   document.addEventListener('keydown',unlockAudio,{once:true,capture:true});
   document.addEventListener('visibilitychange',()=>{
-    last=performance.now();
+    last=null;
     if(!audio)return;
     (document.hidden?audio.suspend():audio.resume()).catch(()=>{});
   });
   const themes = [['#000000','#ffffff'],['#163cff','#ffffff'],['#ff3b30','#ffffff'],['#d7ff00','#111111'],['#7c3aed','#ffffff'],['#00d9ff','#001018'],['#ff6a00','#ffffff'],['#ff4fa3','#19000c']];
   const font = '400 26px "Helvetica Neue", Helvetica, Arial, sans-serif';
+  const clearMain = () => {
+    if (!dirtyRect) return;
+    ctx.clearRect(dirtyRect.x, dirtyRect.y, dirtyRect.w, dirtyRect.h);
+    dirtyRect = null;
+  };
   const resize = () => {
     width = page.clientWidth;
     const heroHeight = page.clientHeight;
@@ -299,14 +305,25 @@
     const pageTop = page.getBoundingClientRect().top;
     height = mac ? Math.max(heroFloor, mac.getBoundingClientRect().top - pageTop) : heroFloor;
     const dpr = Math.min(devicePixelRatio || 1, 2);
-    canvas.width = Math.ceil(width * dpr); canvas.height = Math.ceil(height * dpr); ctx.setTransform(dpr,0,0,dpr,0,0);
-    canvas.style.height=`${height}px`;
+    const nextW = Math.ceil(width * dpr), nextH = Math.ceil(height * dpr);
+    if (nextW !== canvasW || nextH !== canvasH || dpr !== canvasDpr) {
+      canvasW = nextW; canvasH = nextH; canvasDpr = dpr;
+      canvas.width = nextW; canvas.height = nextH; ctx.setTransform(dpr,0,0,dpr,0,0);
+      canvas.style.height=`${height}px`;
+      ctx.font = font;
+      dirtyRect = null;
+      glyphSprites.clear();
+    }
     const diameter = Math.min(width - 12, heroHeight * .550469);
     const radius = diameter * (width <= 700 ? .3125 : .425);
     if (!ring) ring = new Ring(width, height, radius);
     else { ring.width = width; ring.height = height; ring.radius = radius; ring.x = clamp(ring.x, radius + 16, width - radius - 16); ring.y = clamp(ring.y, radius + 16, height - radius - 16); }
-    ctx.font = font;
-    glyphs = typeset(window.PORTFOLIO.text, c => ctx.measureText(c).width, radius, 26);
+    if (!glyphs || Math.abs(radius - glyphRadius) > .01) {
+      glyphRadius = radius;
+      ctx.font = font;
+      glyphs = typeset(window.PORTFOLIO.text, c => ctx.measureText(c).width, radius, 26);
+      glyphSprites.clear();
+    }
     ring.onCollision=velocity=>{if(!document.hidden)bounceSound(audio,velocity);};
     ring.onImpact = () => {
       if (reduced.matches) return;
@@ -339,16 +356,16 @@
     Object.assign(d, p, {time:now});
   });
   ['pointerup','pointercancel','lostpointercapture'].forEach(type => canvas.addEventListener(type, e => { release(e); delete canvas.dataset.dragging; }));
-  canvas.addEventListener('keydown', e => { if (e.code === 'Space') { e.preventDefault(); ring = null; burst = null; if (burstCanvas) burstCanvas.hidden = true; resize(); canvas.dataset.state = 'intact'; } });
+  canvas.addEventListener('keydown', e => { if (e.code === 'Space') { e.preventDefault(); ring = null; burst = null; if (burstCanvas) burstCanvas.hidden = true; ctx.clearRect(0,0,width,height); dirtyRect = null; resize(); canvas.dataset.state = 'intact'; } });
   let contour;
   const pose = angle => contourPose(contour || sampleContour(a=>ring.point(a)),angle/TAU);
   const explode = now => {
     if(!burstCanvas){burstCanvas=document.createElement('canvas');burstCanvas.className='text-burst';burstCanvas.setAttribute('aria-hidden','true');document.body.append(burstCanvas);burstContext=burstCanvas.getContext('2d');}
     const dpr=Math.min(devicePixelRatio||1,2);
     burstCanvas.width=innerWidth*dpr;burstCanvas.height=innerHeight*dpr;burstContext.setTransform(dpr,0,0,dpr,0,0);burstCanvas.hidden=false;
-    ctx.clearRect(0,0,width,height);
+    ctx.clearRect(0,0,width,height); dirtyRect = null;
     const origin=page.getBoundingClientRect();
-    if(!contour)contour=sampleContour(a=>({x:ring.x+Math.cos(a)*ring.radius,y:ring.y+Math.sin(a)*ring.radius}));
+    contour=sampleContour(a=>ring.point(a));
     canvas.dataset.state = "fragments";
     burst = {time:now, pieces:[]};
     let word = [];
@@ -357,17 +374,38 @@
     if(ring.drag && canvas.hasPointerCapture(ring.drag.id)) canvas.releasePointerCapture(ring.drag.id);
     ring.drag=null;delete canvas.dataset.dragging;delete hitTarget.dataset.dragging;
   };
+  const getSprite = (g, color, dpr) => {
+    const key = `${color}\0${g.letter}\0${g.scale.toFixed(4)}`;
+    let sprite = glyphSprites.get(key);
+    if (sprite) return sprite;
+    ctx.font = font;
+    const sw = Math.ceil(Math.max(4, ctx.measureText(g.letter).width * g.scale)) + 12, sh = 40;
+    const sc = document.createElement('canvas');
+    sc.width = Math.ceil(sw * dpr); sc.height = Math.ceil(sh * dpr);
+    const sctx = sc.getContext('2d');
+    sctx.setTransform(dpr,0,0,dpr,0,0); sctx.font = font; sctx.textAlign = 'center'; sctx.textBaseline = 'middle'; sctx.fillStyle = color;
+    sctx.translate(sw / 2, sh / 2); sctx.scale(g.scale, 1); sctx.fillText(g.letter, 0, 0);
+    sprite = {canvas: sc, sw, sh};
+    glyphSprites.set(key, sprite);
+    return sprite;
+  };
   const drawGlyph = (g, x, y, rotation,context=ctx) => {
     if (/\s/.test(g.letter)) return;
+    if (useSprites && typeof context.drawImage === 'function') {
+      const sprite = getSprite(g, themes[theme][1], canvasDpr);
+      context.save(); context.translate(x,y); context.rotate(rotation);
+      context.drawImage(sprite.canvas, -sprite.sw/2, -sprite.sh/2, sprite.sw, sprite.sh);
+      context.restore();
+      return;
+    }
     context.save();context.translate(x,y);context.rotate(rotation);context.scale(g.scale,1);context.fillText(g.letter,0,0);context.restore();
   };
   const animate = now => {
-    const elapsed = Math.min(1000, now-last || 16.667); last=now;
+    const elapsed = last === null ? 16.667 : clamp(now - last, 0, 1000); last = now;
     const pageTop = page.getBoundingClientRect().top;
     ring.boundsBottom = Math.min(height, heroFloor + Math.max(0, -pageTop));
     if(ring.pop&&!burst)explode(now);
     if (!document.hidden) {
-      ctx.clearRect(0,0,width,height); ctx.font=font;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=themes[theme][1];
       if (burst) {
         const age=now-burst.time;
         burstContext.clearRect(0,0,innerWidth,innerHeight);burstContext.font=font;burstContext.textAlign='center';burstContext.textBaseline='middle';burstContext.fillStyle=themes[theme][1];
@@ -376,17 +414,34 @@
           p.vy+=.00145*elapsed;p.x+=p.vx*elapsed;p.y+=p.vy*elapsed;p.rotation+=p.spin*elapsed;
           const mid=p.word[Math.floor(p.word.length/2)].angle;
           p.word.forEach(g=>{const advance=(g.angle-mid)*ring.radius;drawGlyph(g,p.x+Math.cos(p.rotation)*advance,p.y+Math.sin(p.rotation)*advance,p.rotation,burstContext);});
-        });ctx.globalAlpha=1;
-        if(age>2000){burstCanvas.hidden=true;ring=null;burst=null;resize();canvas.dataset.state="intact";}
+        });burstContext.globalAlpha=1;
+        if(age>2000){burstCanvas.hidden=true;ctx.clearRect(0,0,width,height);dirtyRect=null;ring=null;burst=null;resize();canvas.dataset.state="intact";}
       } else {
         ring.step(elapsed,[],!reduced.matches);
-        contour=sampleContour(a=>ring.point(a));
         if(ring.pop) explode(now);
-        else glyphs.forEach(g=>{const p=pose(g.angle+ring.rotation);drawGlyph(g,p.x,p.y,p.rotation);});
+        else {
+          clearMain();
+          const onScreen = ring.y + pageTop + ring.radius + 48 > 0 && ring.y + pageTop - ring.radius - 48 < innerHeight;
+          if (onScreen) {
+            ctx.font=font;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=themes[theme][1];
+            contour=sampleContour(a=>ring.point(a));
+            let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
+            for(let i=0;i<contour.points.length;i++){const pt=contour.points[i];if(pt.x<minX)minX=pt.x;if(pt.x>maxX)maxX=pt.x;if(pt.y<minY)minY=pt.y;if(pt.y>maxY)maxY=pt.y;}
+            const x0=Math.max(0,Math.floor(minX-32)),y0=Math.max(0,Math.floor(minY-32)),x1=Math.min(width,Math.ceil(maxX+32)),y1=Math.min(height,Math.ceil(maxY+32));
+            if(x1>x0&&y1>y0)dirtyRect={x:x0,y:y0,w:x1-x0,h:y1-y0};
+            glyphs.forEach(g=>{const p=pose(g.angle+ring.rotation);drawGlyph(g,p.x,p.y,p.rotation);});
+          }
+        }
       }
     }
-    hitTarget.hidden = !!burst || ring.y + pageTop + ring.radius + 18 <= 0;
-    if(!hitTarget.hidden)Object.assign(hitTarget.style, {left:`${ring.x-ring.radius-18}px`,top:`${ring.y-ring.radius-18}px`,width:`${2*(ring.radius+18)}px`,height:`${2*(ring.radius+18)}px`});
+    const hidden = !!burst || ring.y + pageTop + ring.radius + 18 <= 0;
+    if (hitTarget.hidden !== hidden) hitTarget.hidden = hidden;
+    if (!hidden) {
+      const pad = ring.radius + 18, size = Math.round(2 * pad);
+      if (size !== hitSize) { hitSize = size; hitTarget.style.width = `${size}px`; hitTarget.style.height = `${size}px`; }
+      const hx = Math.round((ring.x - pad) * 2) / 2, hy = Math.round((ring.y - pad) * 2) / 2;
+      if (hx !== hitX || hy !== hitY) { hitX = hx; hitY = hy; hitTarget.style.transform = `translate3d(${hx}px,${hy}px,0)`; }
+    }
     requestAnimationFrame(animate);
   };
   canvas.textRing = { getState: () => ({x:ring.x,y:ring.y,vx:ring.vx,vy:ring.vy,radius:ring.radius,held:!!ring.drag,deformation:Math.max(...ring.displacement.map(Math.abs)),shape:{...ring.shape},pressure:[...ring.contactPressure],width,height,top:ring.top,bottom:ring.bottom,playable:!hitTarget.hidden}) };

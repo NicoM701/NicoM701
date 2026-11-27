@@ -117,7 +117,6 @@
       transform-origin: top left;
       touch-action: none;
       user-select: none;
-      will-change: left, top, transform;
       visibility: hidden;
     }
 
@@ -136,7 +135,6 @@
       cursor: grab;
       filter: var(--item-shadow);
       transition: filter 160ms ease, transform 160ms ease;
-      will-change: left, top, transform;
     }
 
     .collage-item:hover {
@@ -158,6 +156,7 @@
       transform: rotate(var(--r)) scale(1.025);
       filter: var(--item-shadow-drag);
       transition: none;
+      will-change: transform;
     }
 
     .collage-item * {
@@ -997,7 +996,7 @@
       filter: brightness(0) invert(1) !important;
     }
   </style>
-<link rel="stylesheet" href="portfolio.css?v=16" />
+<link rel="stylesheet" href="portfolio.css?v=17" />
 </head>
 <body>
   <section id="ball-playground" class="ball-playground" aria-label="Interaktiver Textball">
@@ -1530,7 +1529,7 @@
   </script>
 <script src="portfolio-config.js?v=6"></script>
 <script src="portfolio.js?v=18"></script>
-<script src="softbody.js?v=20"></script>
+<script src="softbody.js?v=21"></script>
 
 </body>
 </html>
