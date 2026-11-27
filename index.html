@@ -1201,38 +1201,43 @@
       const STAGE_WIDTH = 1320;
       const STAGE_HEIGHT = 660;
       const MOBILE_STAGE_WIDTH = 520;
-      const MOBILE_STAGE_HEIGHT = 760;
+      const MOBILE_STAGE_HEIGHT = 680;
       const DESKTOP_VISUAL_OFFSET_X = 34;
       const MOBILE_LAYOUT = {
-        "quote-poster": { x: 16, y: 24, w: 230, r: -2, z: 6 },
-        "old-nm-logo": { x: 210, y: 12, w: 48, r: 8, z: 59 },
-        "drop-macbook-pro-silver": { x: 244, y: 22, w: 168, r: -6, z: 36 },
-        "unhappy-sticker": { x: 342, y: 10, w: 62, r: 10, z: 70 },
-        "discord-pride": { x: 424, y: 22, w: 78, r: 0, z: 95 },
-        "drop-pb": { x: 382, y: 88, w: 118, r: 4, z: 41 },
-        "drop-hcwoavvwuaaeuxs": { x: 22, y: 142, w: 116, r: -8, z: 1 },
-        "booba-emote": { x: 16, y: 128, w: 48, r: -12, z: 112 },
-        "madeira-photo": { x: 158, y: 126, w: 196, r: -2, z: 37 },
-        "claude": { x: 128, y: 192, w: 38, r: 10, z: 171 },
-        "speed-glasses": { x: 304, y: 136, w: 94, r: 11, z: 42 },
-        "codex": { x: 356, y: 184, w: 38, r: 0, z: 128 },
-        "pulsar-mouse": { x: 78, y: 236, w: 118, r: -4, z: 45 },
-        "signature-nico": { x: 220, y: 318, w: 72, r: -5, z: 65 },
-        "t3-code-nightly": { x: 344, y: 254, w: 54, r: -8, z: 132 },
-        "phone": { x: 384, y: 248, w: 110, r: 9, z: 107 },
-        "github": { x: 462, y: 446, w: 38, r: -10, z: 132 },
-        "minecraft": { x: 36, y: 310, w: 42, r: -6, z: 21 },
-        "nico-times": { x: 18, y: 342, w: 220, r: -4, z: 11 },
-        "maple-leaf": { x: 170, y: 356, w: 86, r: 16, z: 46 },
-        "keychron-k4": { x: 204, y: 384, w: 194, r: -6, z: 63 },
-        "aluminum-can": { x: 248, y: 448, w: 72, r: -8, z: 41 },
-        "subway-photo": { x: 274, y: 486, w: 226, r: -1, z: 16 },
-        "wolf-illustration": { x: 118, y: 472, w: 144, r: 8, z: 20 },
-        "pixel-eyes": { x: 22, y: 500, w: 116, r: 10, z: 41 },
-        "drop-gfpocjmpu4sm8tct5sugy-1034-irzxs": { x: 28, y: 562, w: 100, r: -6, z: 87 },
-        "love-emote": { x: 164, y: 634, w: 62, r: 6, z: 111 },
-        "shargeek-charger": { x: 246, y: 616, w: 66, r: 5, z: 124 },
-        "peepo-shy": { x: 344, y: 654, w: 56, r: -8, z: 122 }
+        // Top crown: dark quote poster + white NM logo on its black corner, MacBook + laptop sticker + Discord/PB
+        "quote-poster": { x: 18, y: 26, w: 256, r: -2, z: 6 },
+        "old-nm-logo": { x: 198, y: 10, w: 52, r: 8, z: 59 },
+        "drop-macbook-pro-silver": { x: 266, y: 18, w: 180, r: -7, z: 36 },
+        "unhappy-sticker": { x: 358, y: 8, w: 64, r: 10, z: 70 },
+        "discord-pride": { x: 424, y: 42, w: 78, r: 0, z: 95 },
+        "drop-pb": { x: 364, y: 92, w: 130, r: 4, z: 41 },
+
+        // Centerpiece: Madeira arch + NICO signature on ledge, orbiting left/right desktop clusters
+        "madeira-photo": { x: 138, y: 112, w: 200, r: -3, z: 37 },
+        "signature-nico": { x: 202, y: 310, w: 70, r: -5, z: 65 },
+        "speed-glasses": { x: 304, y: 118, w: 94, r: 12, z: 42 },
+        "codex": { x: 374, y: 158, w: 38, r: 0, z: 128 },
+        "keychron-k4": { x: 288, y: 204, w: 178, r: -7, z: 63 },
+        "drop-hcwoavvwuaaeuxs": { x: 30, y: 150, w: 124, r: -9, z: 1 },
+        "booba-emote": { x: 12, y: 188, w: 50, r: -13, z: 112 },
+        "claude": { x: 118, y: 204, w: 38, r: 10, z: 171 },
+        "pulsar-mouse": { x: 64, y: 244, w: 122, r: 0, z: 45 },
+        "minecraft": { x: 42, y: 312, w: 44, r: -6, z: 21 },
+        "maple-leaf": { x: 102, y: 320, w: 92, r: 18, z: 46 },
+        "nico-times": { x: 16, y: 344, w: 220, r: -5, z: 11 },
+
+        // Lower interlocking cluster: subway + Monster + wolf + pixel-eyes + video + 67 charger + phone + emotes
+        "subway-photo": { x: 238, y: 294, w: 226, r: -1, z: 16 },
+        "aluminum-can": { x: 240, y: 340, w: 76, r: -8, z: 41 },
+        "wolf-illustration": { x: 132, y: 416, w: 146, r: 9, z: 20 },
+        "pixel-eyes": { x: 14, y: 452, w: 112, r: 12, z: 41 },
+        "drop-gfpocjmpu4sm8tct5sugy-1034-irzxs": { x: 64, y: 472, w: 104, r: -6, z: 18 },
+        "t3-code-nightly": { x: 344, y: 392, w: 54, r: -8, z: 132 },
+        "phone": { x: 374, y: 398, w: 114, r: 10, z: 107 },
+        "github": { x: 458, y: 496, w: 40, r: -12, z: 132 },
+        "shargeek-charger": { x: 276, y: 438, w: 72, r: 5, z: 124 },
+        "love-emote": { x: 204, y: 540, w: 62, r: 7, z: 111 },
+        "peepo-shy": { x: 342, y: 554, w: 56, r: -9, z: 122 }
       };
       const STORAGE_KEY = "draggable-moodboard-layout-v6";
       const board = document.querySelector("#moodboard");
