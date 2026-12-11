@@ -88,11 +88,18 @@ test('holding a resting ring in empty space leaves its contour circular', () => 
   }
 });
 
-test('the hero places the collage behind the ball and before the mockups', () => {
+test('the hero keeps the interactive collage before the introduction and projects', () => {
   const html=require('node:fs').readFileSync(require('node:path').join(__dirname,'../index.html'),'utf8');
-  const playground=html.indexOf('id="ball-playground"'),references=html.indexOf('id="references"'),collage=html.indexOf('id="moodboard"');
-  const ball=html.indexOf('<canvas id="softbody"');
-  assert.ok(playground>0 && playground<collage && collage<ball && ball<references);
+  const board=html.indexOf('id="moodboard"'), intro=html.indexOf('<h1'), projects=html.indexOf('id="projects"');
+  assert.ok(board>0 && board<intro && intro<projects);
+  const collage=html.slice(board,intro);
+  assert.equal(collage.match(/class="collage-item"/g).length,29);
+  assert.deepEqual([...collage.matchAll(/<a [^>]*href="([^"]+)"/g)].map(m=>m[1]).sort(), [
+    'https://discord.com/users/321668335311781889',
+    'https://github.com/NicoM701',
+    'https://nicov99.vercel.app/'
+  ]);
+  assert.doesNotMatch(html, /id="ball-hit-target"|softbody\.js|id="references"/);
 });
 
 test('slow rendering still advances a full second of physics', () => {

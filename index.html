@@ -1,10 +1,13 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="de">
 <head>
-  <script>if (new URLSearchParams(location.search).has("editor")) location.replace("editor.html");</script>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
-  <title>NicoM701</title>
+  <script>if (new URLSearchParams(location.search).has("editor")) location.replace("editor.html");</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>NicoM701 — Software &amp; Projekte</title>
+  <meta name="description" content="Hi, ich bin Nico. Ich baue Software für mich und meine Freunde. Schau dir Minenachten, Prism Classic und FORM an." />
+  <meta name="theme-color" content="#000000" />
+  <link rel="preload" href="assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="icon" type="image/svg+xml" href="assets/favicon-white-v2.svg" />
   <style>
     @layer ui-sdk;
@@ -996,12 +999,31 @@
       filter: brightness(0) invert(1) !important;
     }
   </style>
-<link rel="stylesheet" href="portfolio.css?v=18" />
+  <link rel="stylesheet" href="portfolio.css?v=21" />
 </head>
-<body>
-  <section id="ball-playground" class="ball-playground" aria-label="Interaktiver Textball">
-    <div id="about" class="page" aria-label="&#220;ber mich">
-    <p class="sr-only">Drag any collage item to rearrange the moodboard.</p>
+<body id="top">
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="arrow" viewBox="0 0 24 24">
+      <path d="M12 3v18m-8-8 8 8 8-8"/>
+    </symbol>
+    <symbol id="smile" viewBox="0 0 18 18">
+      <path fill="currentColor" d="M6 0h6v1h2v1h1v1h1v1h1v2h1v6h-1v2h-1v1h-1v1h-1v1h-2v1H6v-1H4v-1H3v-1H2v-1H1v-2H0V6h1V4h1V3h1V2h1V1h2Z"/>
+      <path fill="#000" d="M5 5h2v4H5zm6 0h2v4h-2zM3 10h2v2H3zm2 2h2v1H5zm2 1h4v1H7zm4-1h2v1h-2zm2-2h2v2h-2z"/>
+    </symbol>
+  </svg>
+  <header class="masthead wrap">
+    <a class="brand" href="#top" aria-label="NicoM701"><img src="assets/favicon-white-v2.svg" alt="" width="44" height="44"><span>NicoM701</span></a>
+    <nav aria-label="Navigation">
+      <a href="#projects" data-en="Work">Projekte</a>
+      <a href="#about" data-en="About">Über mich</a>
+      <button type="button" class="language" lang="en" aria-label="Switch to English">EN</button>
+      <a class="contact-link" href="#contact" data-en="Contact">Kontakt</a>
+    </nav>
+  </header>
+  <main>
+    <section class="hero" aria-labelledby="name">
+    <div class="page">
+    <p class="sr-only" data-en="Drag any collage item to rearrange the moodboard.">Du kannst die Elemente der Collage verschieben.</p>
 
     <section class="moodboard" id="moodboard" aria-label="Collage canvas">
       <!-- Replace the inside of any card with an img or video later. Keep the data-id values unique. -->
@@ -1190,11 +1212,94 @@
       </article>
     </section>
     </div>
-    <canvas id="softbody" tabindex="0" aria-label="Textball: ziehen und werfen, gegen einen Rand dr?cken zum Zerplatzen, Leertaste f?r Neustart"></canvas>
-    <div id="ball-hit-target" aria-hidden="true"></div>
-    <a class="scroll-cue" href="#reference-page-1" aria-label="Zu den Website-Referenzen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></a>
-  </section>
-  <section id="references" aria-label="Website-Referenzen"></section>
+      <div class="intro wrap">
+        <h1 id="name"><span data-en="Hi, I’m Nico">Hi, ich bin Nico</span><svg class="smile" aria-hidden="true"><use href="#smile"/></svg></h1>
+        <p data-en="I build software for myself, for my friends and sometimes just out of curiosity.">Ich baue Software für mich und meine Freunde. Manchmal auch nur, weil ich wissen will, ob’s geht.</p>
+        <a class="round skip" href="#projects" aria-label="Zu den Projekten" data-label="Go to projects"><svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg></a>
+      </div>
+    </section>
+
+    <section id="projects" class="projects wrap" aria-labelledby="work-heading">
+      <h2 id="work-heading" data-en="Selected work">Ausgewählte Projekte</h2>
+      <div class="works">
+        <article>
+          <button type="button" class="demo island" aria-pressed="false" aria-label="Nachtansicht der Startinsel" data-label="Night view of the spawn island">
+            <img src="assets/work/island-day.webp" alt="" loading="lazy">
+            <img class="night" src="assets/work/island-night.webp" alt="" loading="lazy">
+            <span class="control">
+              <svg class="moon" viewBox="0 0 24 24"><path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/></svg>
+              <svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg>
+            </span>
+          </button>
+          <h3>Minenachten</h3>
+          <p data-en="Our winter Minecraft server. I built the website to get everyone from picking a modpack to meeting up on a floating island.">Im Winter spielen wir zusammen Minecraft. Für unseren Server habe ich eine Website gebaut, auf der sich alle anmelden und ihr Modpack aussuchen können.</p>
+          <a class="external" href="https://minenachten.vercel.app/" target="_blank" rel="noopener"><span data-en="Visit the site">Zur Website</span><svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg></a>
+        </article>
+        <article>
+          <button type="button" class="demo prism" aria-pressed="false" aria-label="Stumme Prism-Vorschau abspielen" data-label="Play silent Prism preview">
+            <video muted playsinline preload="none" poster="assets/work/prism.webp" src="assets/work/prism.mp4"></video>
+            <span class="video-error" hidden role="status" data-en="Couldn’t play the preview. Try again.">Vorschau nicht verfügbar. Erneut versuchen.</span>
+            <span class="control">
+              <svg class="play" viewBox="0 0 24 24"><path d="M6 4v16l14-8Z"/></svg>
+              <svg class="pause" viewBox="0 0 24 24"><path d="M6 4h4v16H6zm8 0h4v16h-4z"/></svg>
+            </span>
+          </button>
+          <h3>Prism Classic</h3>
+          <p data-en="I missed the visualizations in Windows Media Player. So I built my own visualizer with 40 presets that react to the music in real time.">Weißt du noch, wie im Windows Media Player die Farben zur Musik getanzt haben? Das wollte ich wiederhaben. Inzwischen hat mein Visualizer 40 Presets.</p>
+        </article>
+        <article>
+          <div class="demo calculator" role="group" aria-labelledby="calculator-title">
+            <div class="load">
+              <button type="button" class="control" aria-label="2,5 kg weniger" data-label="Subtract 2.5 kg" data-step="-2.5">−</button>
+              <output class="weight"></output>
+              <button type="button" class="control" aria-label="2,5 kg mehr" data-label="Add 2.5 kg" data-step="2.5">+</button>
+            </div>
+            <div class="bar" aria-hidden="true"></div>
+            <div class="breakdown">
+              <span id="calculator-title" data-en="Plates per side">Scheiben pro Seite</span>
+              <strong></strong>
+            </div>
+          </div>
+          <h3>FORM</h3>
+          <p data-en="My training app in Home Assistant. Between sets I’d rather catch my breath than do the math. The plate calculator shows what goes on each side of a 20 kg bar.">Beim Training will ich zwischen zwei Sätzen kurz durchatmen. Welche Scheiben auf die Stange müssen, rechnet mir FORM aus, meine Trainingsapp für Home Assistant.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="about" class="about wrap" aria-labelledby="about-heading">
+      <h2 id="about-heading" data-en="About me">Über mich</h2>
+      <div>
+        <p data-en="I like getting from “what if?” to “give this a try” as quickly as I can.">Von „Was wäre, wenn …“ zu „Probier mal!“ kann’s mir gar nicht schnell genug gehen.</p>
+        <p data-en="I’m Nico, a computer science graduate from Germany. I love getting lost in the details. Take our Minecraft server. I built a replay button for that “Wait, what just killed me?” moment. One click in chat replays the last few seconds. Switch cameras and you can see what snuck up behind you.">Ich bin Nico, Informatiker aus Deutschland. Ich kann mich herrlich in Details verlieren. Für die Frage „Hä, was hat mich denn jetzt erwischt?“ habe ich auf unserem Minecraft-Server extra ein Replay gebaut. Ein Klick im Chat zeigt dir die letzten Sekunden vor deinem Tod. Wechselst du die Kamera, siehst du auch, was sich von hinten angeschlichen hat.</p>
+        <img class="signature" src="assets/collage/optimized/43ce723c3098-v1.webp" alt="" loading="lazy">
+      </div>
+    </section>
+  </main>
+
+  <footer id="contact">
+    <div class="wrap">
+      <h2>
+        <span data-en="Say hi">Sag Hallo</span>
+        <button class="heart-button" type="button" aria-label="Herz brechen" data-label="Break the heart">
+          <svg class="heart" viewBox="0 0 16 14" fill="currentColor" aria-hidden="true">
+            <defs>
+              <path id="heart" d="M2 0H6V1H7V2H9V1H10V0H14V1H15V2H16V7H15V8H14V9H13V10H12V11H11V12H10V13H9V14H7V13H6V12H5V11H4V10H3V9H2V8H1V7H0V2H1V1H2Z"/>
+              <clipPath id="left-half"><path d="M0 0H8V4H7V6H9V8H8V10H7V12H8V14H0Z"/></clipPath>
+              <clipPath id="right-half"><path d="M16 0H8V4H7V6H9V8H8V10H7V12H8V14H16Z"/></clipPath>
+            </defs>
+            <use class="whole" href="#heart"/>
+            <g class="piece left"><use href="#heart" clip-path="url(#left-half)"/></g>
+            <g class="piece right"><use href="#heart" clip-path="url(#right-half)"/></g>
+          </svg>
+        </button>
+      </h2>
+      <div class="links">
+        <a class="external" href="https://discord.com/users/321668335311781889">Discord<svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg></a>
+        <a class="external" href="https://github.com/NicoM701">GitHub<svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg></a>
+        <a class="round" href="#top" aria-label="Nach oben" data-label="Back to top"><svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg></a>
+      </div>
+    </div>
+  </footer>
 
   <script>
     (() => {
@@ -1239,7 +1344,6 @@
         "love-emote": { x: 204, y: 540, w: 62, r: 7, z: 111 },
         "peepo-shy": { x: 342, y: 554, w: 56, r: -9, z: 122 }
       };
-      const STORAGE_KEY = "draggable-moodboard-layout-v6";
       const board = document.querySelector("#moodboard");
       const viewport = board.parentElement;
       const items = Array.from(document.querySelectorAll(".collage-item"));
@@ -1418,25 +1522,6 @@
         };
       };
 
-      const saveLayout = () => {};
-
-      const restoreLayout = () => {
-        try {
-          const layout = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
-          items.forEach((item) => {
-            const saved = layout[item.dataset.id];
-            if (!saved) return;
-            item.style.left = `${saved.x}px`;
-            item.style.top = `${saved.y}px`;
-            item.style.zIndex = initial.get(item.dataset.id).z;
-          });
-          topZ = Math.max(...items.map((item) => Number(getComputedStyle(item).zIndex) || 1));
-        } catch {
-          localStorage.removeItem(STORAGE_KEY);
-        }
-      };
-
-      localStorage.removeItem(STORAGE_KEY);
       let lastRelease = null;
 
       const startDrag = (item, event) => {
@@ -1522,7 +1607,6 @@
           time: performance.now()
         };
         if (event.type === "pointerup" && active.moved && Math.random() < 0.1) fallAway(active.item);
-        saveLayout();
         active = null;
       };
 
@@ -1550,9 +1634,7 @@
       fitStage();
     })();
   </script>
-<script src="portfolio-config.js?v=6"></script>
-<script src="portfolio.js?v=18"></script>
-<script src="softbody.js?v=23"></script>
-
+  <script src="portfolio.js?v=19"></script>
+  <script src="site.js?v=3"></script>
 </body>
 </html>

@@ -1,8 +1,24 @@
 ﻿# Portfolio
 
-Static website. Local preview: `python -m http.server 8765`, then http://localhost:8765.
+The static page runs directly from `index.html`. Run `node --test tests/*.test.cjs` for the regression suite.
+
+The footer heart tilts like the smiley on hover. Click it or press Enter or Space while focused to split the heart. The pieces fall and the heart returns automatically. Reduced motion keeps the broken heart in place.
+
+The 29 collage objects, portrait and landscape layouts, hit testing and drag logic live in `index.html`. A moved drag has a 10% chance of dropping the object until reload. `portfolio.js` waits for the images and video poster before revealing the board. `portfolio.css` reserves space around the board for navigation and the introduction.
+
+`site.js` handles the project demos and language selection. German browser locales default to German, others to English. A manual selection is saved locally when storage is available. The collage works independently of browser storage in sandboxed file previews. German copy is in the HTML, with English in `data-en` and `data-label`.
+
+- Minenachten uses the project's day and night views of the spawn island.
+- Prism Classic uses a silent 12-second render of Spindel, Meridian and Alchemieknoten from the Prism engine using its synthetic music fixture. Video playback starts on request and pauses offscreen.
+- The FORM demo calculates plates per side for a 20 kg bar using the project's six standard plate sizes. It runs locally and uses no training data.
+
+Project media is in `assets/work`. The locally served Geist font and its OFL license are in `assets/fonts`.
 
 Original collage editor: http://localhost:8765/editor.html . Restored from the archived 2026-05-30 Layout Template, with current collage assets. Supports drag, wheel layers, Shift+wheel size, Ctrl+wheel rotation, Alt fine adjustments, image import, and JSON/CSS export.
+
+## Previous experiments
+
+The following notes document earlier iterations. The live page no longer loads the text ring, its configuration, device mockups or the captured site. The original physics code and its tests remain available separately.
 
 `portfolio-config.js` contains one Minenachten LAN reference and three intentionally empty URL slots, the temporary circle text and device frame/screen geometry. Each configured URL loads independently in its Mac and phone. The destination must allow iframe embedding. Empty slots make no external website requests. Replace frame paths to add alternative device colors.
 
