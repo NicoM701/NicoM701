@@ -112,8 +112,22 @@ h1 { display: flex; align-items: center; gap: .22em; font-size: min(6.6vw, 94px)
   transform: rotate(12deg);
   transition: transform .35s cubic-bezier(.3,1.8,.4,1);
 }
+.smile-button { position: relative; display: grid; place-items: center; }
+.smile-button::after { content: ""; position: absolute; width: max(44px, 100%); height: max(44px, 100%); }
 .smile { width: .81em; height: .81em; }
-h1:hover .smile, footer h2:hover .heart, .heart-button:focus-visible .heart { transform: rotate(-12deg); }
+h1:hover .smile, .smile-button:focus-visible .smile,
+footer h2:hover .heart, .heart-button:focus-visible .heart { transform: rotate(-12deg); }
+.wink { visibility: hidden; }
+.winking .eye { transform-origin: 12px 7px; animation: close-eye .36s; }
+.winking .wink { animation: wink .36s; }
+@keyframes close-eye {
+  0%, 100% { transform: scaleY(1); }
+  20%, 72% { transform: scaleY(0); }
+}
+@keyframes wink {
+  0%, 19%, 73%, 100% { visibility: hidden; }
+  20%, 72% { visibility: visible; }
+}
 .intro p { width: min(25vw, 360px); color: #bcbcbc; font-size: clamp(16px, 1.45vw, 21px); line-height: 1.35; text-wrap: pretty; }
 .round {
   display: grid;

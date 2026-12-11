@@ -5,6 +5,12 @@
   for (const el of copy) el.dataset.de = el.textContent;
   for (const el of labels) el.dataset.deLabel = el.getAttribute('aria-label');
 
+  const smile = document.querySelector('.smile-button');
+  smile.addEventListener('click', () => smile.classList.add('winking'));
+  smile.querySelector('.eye').addEventListener('animationend', () => {
+    smile.classList.remove('winking');
+  });
+
   const heart = document.querySelector('.heart-button');
   heart.addEventListener('click', () => heart.classList.add('broken'));
   heart.querySelector('.whole').addEventListener('animationend', () => {

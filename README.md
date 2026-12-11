@@ -2,9 +2,11 @@
 
 The static page runs directly from `index.html`. Run `node --test tests/*.test.cjs` for the regression suite.
 
-The footer heart tilts like the smiley on hover. Click it or press Enter or Space while focused to split the heart. The pieces fall and the heart returns automatically. Reduced motion keeps the broken heart in place.
+The smiley winks once when clicked. The footer heart tilts like the smiley on hover. Click it or press Enter or Space while focused to split the heart. The pieces fall and the heart returns automatically. Reduced motion keeps the broken heart in place.
 
-The 29 collage objects, portrait and landscape layouts, hit testing and drag logic live in `index.html`. A moved drag has a 10% chance of dropping the object until reload. `portfolio.js` waits for the images and video poster before revealing the board. `portfolio.css` reserves space around the board for navigation and the introduction.
+The 29 collage objects, portrait and landscape layouts, hit testing and drag logic live in `index.html`. A moved drag has a 10% chance of dropping the object until reload. `portfolio.css` reserves space around the board for navigation and the introduction.
+
+`portfolio.js` reveals every object together once the 28 images and video poster have decoded. Five loops use lossless first frames for this step. When the board is visible, the video starts and each still is replaced in place only after the animated WebP has decoded. A failed loop leaves its still in place. The old logo loop starts at a fully drawn frame and keeps the original cycle duration. The block icon uses a 128 px lossless WebP generated from the source SVG. The dithered quote poster is preloaded unchanged and protected by a checksum in the test suite. Project images start loading at low priority without waiting for scroll.
 
 `site.js` handles the project demos and language selection. German browser locales default to German, others to English. A manual selection is saved locally when storage is available. The collage works independently of browser storage in sandboxed file previews. German copy is in the HTML, with English in `data-en` and `data-label`.
 
