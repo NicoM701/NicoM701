@@ -1,0 +1,1141 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <script>if (new URLSearchParams(location.search).has("editor")) location.replace("editor.html");</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>NicoM701 — Software &amp; Projekte</title>
+  <meta name="description" content="Hi, ich bin Nico. Ich baue Software für mich und meine Freunde. Schau dir Minenachten, Prism Classic und FORM an." />
+  <meta name="theme-color" content="#000000" />
+  <link rel="icon" type="image/svg+xml" href="assets/favicon-white-v2.svg" />
+  <style>
+    @layer ui-sdk;
+    :root {
+      --stage-w: 1320px;
+      --stage-h: 660px;
+      --stage-scale: 1;
+      --bg: #000;
+      --ink: #f5f2ed;
+      --muted: #a9a6a0;
+      --edge: rgba(255, 255, 255, 0.1);
+      --shadow-strength: 0.38;
+      --shadow-size: 0.36;
+      --card-shadow-y: calc(8px + 22px * var(--shadow-size));
+      --card-shadow-blur: calc(14px + 38px * var(--shadow-size));
+      --item-shadow-y: calc(6px + 18px * var(--shadow-size));
+      --item-shadow-blur: calc(8px + 28px * var(--shadow-size));
+      --item-shadow-hover-y: calc(8px + 24px * var(--shadow-size));
+      --item-shadow-hover-blur: calc(10px + 34px * var(--shadow-size));
+      --item-shadow-drag-y: calc(10px + 30px * var(--shadow-size));
+      --item-shadow-drag-blur: calc(14px + 44px * var(--shadow-size));
+      --shadow: 0 var(--card-shadow-y) var(--card-shadow-blur) rgb(0 0 0 / calc(36% * var(--shadow-strength)));
+      --item-shadow: drop-shadow(0 var(--item-shadow-y) var(--item-shadow-blur) rgb(0 0 0 / calc(26% * var(--shadow-strength))));
+      --item-shadow-hover: drop-shadow(0 var(--item-shadow-hover-y) var(--item-shadow-hover-blur) rgb(0 0 0 / calc(34% * var(--shadow-strength))));
+      --item-shadow-drag: drop-shadow(0 var(--item-shadow-drag-y) var(--item-shadow-drag-blur) rgb(0 0 0 / calc(42% * var(--shadow-strength))));
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      width: 100%;
+      min-height: 100%;
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      overflow: hidden;
+      overscroll-behavior: none;
+      touch-action: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    button,
+    input,
+    textarea,
+    select {
+      font: inherit;
+    }
+
+    .page {
+      position: relative;
+      width: 100vw;
+      height: 100dvh;
+      background:
+        radial-gradient(circle at 52% 46%, rgba(255, 255, 255, 0.045), transparent 34%),
+        linear-gradient(180deg, #0c0c0d, #080809);
+      overflow: hidden;
+      isolation: isolate;
+    }
+
+    .moodboard {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: var(--stage-w);
+      height: var(--stage-h);
+      transform: scale(var(--stage-scale));
+      transform-origin: top left;
+      touch-action: none;
+      user-select: none;
+      visibility: hidden;
+    }
+
+    html.stage-ready .moodboard.media-ready {
+      visibility: visible;
+    }
+
+    .collage-item {
+      position: absolute;
+      left: var(--x);
+      top: var(--y);
+      width: var(--w);
+      transform: rotate(var(--r));
+      transform-origin: 50% 50%;
+      z-index: var(--z);
+      cursor: grab;
+      filter: var(--item-shadow);
+      transition: filter 160ms ease, transform 160ms ease;
+    }
+
+    .collage-item:hover {
+      transform: rotate(calc(var(--r) + var(--hover-r, 1.8deg))) translateY(var(--hover-y, -2px)) scale(var(--hover-scale, 1.01));
+      filter: var(--item-shadow-hover);
+    }
+
+    .collage-item[data-alpha-hit="true"].is-alpha-miss {
+      cursor: default;
+    }
+
+    .collage-item[data-alpha-hit="true"].is-alpha-miss:hover {
+      transform: rotate(var(--r));
+      filter: var(--item-shadow);
+    }
+
+    .collage-item.is-dragging {
+      cursor: grabbing;
+      transform: rotate(var(--r)) scale(1.025);
+      filter: var(--item-shadow-drag);
+      transition: none;
+      will-change: transform;
+    }
+
+    .collage-item * {
+      pointer-events: none;
+    }
+
+    .shape-rect {
+      border-radius: 2.2%;
+    }
+
+    .shape-circle {
+      border-radius: 50%;
+    }
+
+    .shape-arch {
+      border-radius: 50% 50% 7% 7% / 28% 28% 5% 5%;
+    }
+
+    .shape-squircle {
+      border-radius: 30%;
+    }
+
+    .shape-cut {
+      clip-path: polygon(7% 0, 100% 4%, 95% 100%, 0 92%);
+    }
+
+    .image-card {
+      position: relative;
+      width: 100%;
+      aspect-ratio: var(--ratio, 1 / 1);
+      overflow: hidden;
+      background: #111217;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: var(--shadow);
+    }
+
+    .image-card img,
+    .image-card video {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: var(--fit, cover);
+      object-position: var(--pos, center);
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    .image-card::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background:
+        linear-gradient(115deg, transparent 38%, rgba(255, 255, 255, 0.24) 45%, transparent 52%),
+        radial-gradient(circle at 78% 78%, rgba(255, 255, 255, 0.18), transparent 18%);
+      mix-blend-mode: screen;
+      opacity: var(--gloss, 0.34);
+    }
+
+    .asset-sticker {
+      width: 100%;
+      overflow: visible;
+      background: transparent;
+      border: 0;
+      box-shadow: none;
+    }
+
+    .asset-sticker img {
+      display: block;
+      width: 100%;
+      height: auto;
+      object-fit: contain;
+      user-select: none;
+      -webkit-user-drag: none;
+      filter: drop-shadow(0 16px 18px rgba(0, 0, 0, 0.35));
+    }
+
+    .collage-item[data-id="old-nm-logo"] .old-logo-animation {
+      display: block;
+      width: 100%;
+      height: auto;
+      filter: brightness(0) invert(1) !important;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    .asset-sticker.shape-rect,
+    .asset-sticker.shape-arch,
+    .asset-sticker.shape-circle,
+    .asset-sticker.shape-squircle,
+    .asset-sticker.shape-cut,
+    .asset-logo-card.shape-rect,
+    .asset-logo-card.shape-arch,
+    .asset-logo-card.shape-circle,
+    .asset-logo-card.shape-squircle,
+    .asset-logo-card.shape-cut {
+      aspect-ratio: var(--ratio, 1 / 1);
+      overflow: hidden;
+    }
+
+    .asset-sticker.shape-rect img,
+    .asset-sticker.shape-arch img,
+    .asset-sticker.shape-circle img,
+    .asset-sticker.shape-squircle img,
+    .asset-sticker.shape-cut img,
+    .asset-logo-card.shape-rect img,
+    .asset-logo-card.shape-arch img,
+    .asset-logo-card.shape-circle img,
+    .asset-logo-card.shape-squircle img,
+    .asset-logo-card.shape-cut img {
+      width: 100%;
+      height: 100%;
+      object-fit: var(--fit, cover);
+      object-position: var(--pos, center);
+    }
+
+    .asset-logo-card {
+      width: 100%;
+      aspect-ratio: 1;
+      background: transparent;
+      border: 0;
+      box-shadow: none;
+      overflow: visible;
+    }
+
+    .asset-logo-card img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    .pixel9-card {
+      position: relative;
+      aspect-ratio: 72 / 154;
+      padding: 4px;
+      border-radius: 25px;
+      background:
+        linear-gradient(90deg, #050608, #2c3139 7%, #10131a 15% 85%, #363b45 93%, #050608),
+        linear-gradient(180deg, #252a33, #050608 18% 82%, #282d36);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow:
+        inset 0 0 0 1px rgba(255, 255, 255, 0.08),
+        inset 5px 0 7px rgba(255, 255, 255, 0.08),
+        inset -7px 0 13px rgba(0, 0, 0, 0.72),
+        0 30px 48px rgba(0, 0, 0, 0.52);
+    }
+
+    .pixel9-card::before,
+    .pixel9-card::after {
+      content: "";
+      position: absolute;
+      right: -3px;
+      width: 2px;
+      border-radius: 999px;
+      background: linear-gradient(#313846, #11131a);
+      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1);
+    }
+
+    .pixel9-card::before {
+      top: 48px;
+      height: 30px;
+    }
+
+    .pixel9-card::after {
+      top: 91px;
+      height: 54px;
+    }
+
+    .pixel9-screen {
+      position: relative;
+      height: 100%;
+      border-radius: 22px;
+      overflow: hidden;
+      background: #050507;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow:
+        inset 0 0 0 1px #050507,
+        inset 0 0 18px rgba(108, 93, 255, 0.12);
+    }
+
+    .pixel9-screen::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 5;
+      background:
+        linear-gradient(102deg, transparent 0 47%, rgba(255, 255, 255, 0.16) 50%, transparent 54%),
+        radial-gradient(ellipse at 70% 18%, rgba(255, 255, 255, 0.16), transparent 30%);
+      opacity: 0.35;
+      mix-blend-mode: screen;
+    }
+
+    .pixel9-shot {
+      position: absolute;
+      inset: 16px 2px 7px;
+      border-radius: 18px 18px 20px 20px;
+      overflow: hidden;
+      background: #0c0714;
+    }
+
+    .pixel9-shot img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+      object-position: center top;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    .pixel9-status {
+      position: absolute;
+      inset: 0 5px auto;
+      height: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 6px 0 7px;
+      color: rgba(255, 255, 255, 0.84);
+      font-size: 5px;
+      font-weight: 700;
+      letter-spacing: 0;
+      background: #050507;
+      z-index: 3;
+    }
+
+    .pixel9-status-icons {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .pixel9-signal,
+    .pixel9-battery {
+      display: block;
+      height: 4px;
+      border-radius: 1px;
+      border: 1px solid rgba(255, 255, 255, 0.78);
+    }
+
+    .pixel9-signal {
+      width: 6px;
+      border-top: 0;
+      border-left: 0;
+      transform: skewX(-16deg);
+    }
+
+    .pixel9-battery {
+      width: 9px;
+      position: relative;
+    }
+
+    .pixel9-battery::after {
+      content: "";
+      position: absolute;
+      top: 1px;
+      right: -2px;
+      width: 1px;
+      height: 2px;
+      border-radius: 0 1px 1px 0;
+      background: rgba(255, 255, 255, 0.78);
+    }
+
+    .pixel9-camera {
+      position: absolute;
+      left: 50%;
+      top: 4px;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      transform: translateX(-50%);
+      background:
+        radial-gradient(circle at 62% 38%, rgba(106, 123, 172, 0.9) 0 1px, transparent 2px),
+        radial-gradient(circle, #08090d 0 42%, #1c2030 43% 62%, #050507 63%);
+      z-index: 4;
+      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1);
+    }
+
+    .pixel9-browser {
+      position: absolute;
+      left: 10px;
+      right: 10px;
+      top: 19px;
+      height: 11px;
+      z-index: 4;
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      padding: 0 5px;
+      border-radius: 999px;
+      color: rgba(255, 255, 255, 0.84);
+      background: rgba(9, 5, 16, 0.62);
+      border: 1px solid rgba(183, 93, 255, 0.2);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+      backdrop-filter: blur(8px);
+    }
+
+    .pixel9-browser-lock {
+      width: 3px;
+      height: 3px;
+      border-radius: 50%;
+      background: #b476ff;
+      flex: 0 0 auto;
+    }
+
+    .pixel9-url {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 3.5px;
+      font-weight: 700;
+      letter-spacing: 0;
+    }
+
+    .pixel9-homebar {
+      position: absolute;
+      left: 50%;
+      bottom: 3px;
+      width: 38px;
+      height: 2px;
+      border-radius: 999px;
+      transform: translateX(-50%);
+      background: rgba(255, 255, 255, 0.64);
+      z-index: 4;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .collage-item {
+        transition: none;
+        animation: none;
+      }
+    }
+
+    @media (hover: none), (pointer: coarse) {
+      .collage-item {
+        transition: filter 120ms ease;
+      }
+
+      .collage-item:hover {
+        transform: rotate(var(--r));
+        filter: var(--item-shadow);
+      }
+
+      .collage-item.is-dragging {
+        transform: rotate(var(--r)) scale(1.015);
+      }
+    }
+
+    .collage-item[data-id="old-nm-logo"] img {
+      filter: brightness(0) invert(1) !important;
+    }
+  </style>
+  <link rel="stylesheet" href="portfolio.css" />
+</head>
+<body id="top">
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="arrow" viewBox="0 0 24 24">
+      <path d="M12 3v18m-8-8 8 8 8-8"/>
+    </symbol>
+  </svg>
+  <header class="masthead wrap">
+    <a class="brand" href="#top" aria-label="NicoM701"><img src="assets/favicon-white-v2.svg" alt="" width="44" height="44"><span>NicoM701</span></a>
+    <nav aria-label="Navigation">
+      <a href="#projects" data-en="Work">Projekte</a>
+      <a href="#about" data-en="About">Über mich</a>
+      <button type="button" class="language" lang="en" aria-label="Switch to English">EN</button>
+      <a class="contact-link" href="#contact" data-en="Contact">Kontakt</a>
+    </nav>
+  </header>
+  <main>
+    <section class="hero" aria-labelledby="name">
+    <div class="page">
+    <p class="sr-only" data-en="Drag any collage item to rearrange the moodboard.">Du kannst die Elemente der Collage verschieben.</p>
+
+    <section class="moodboard" id="moodboard" aria-label="Collage canvas">
+      <!-- Replace the inside of any card with an img or video later. Keep the data-id values unique. -->
+      <article class="collage-item" data-id="quote-poster" style="--x: -20.91px; --y: 11.11px; --w: 480px; --r: -1deg; --z: 6;">
+        <div class="image-card shape-cut" style="--ratio: 2 / 1; --pos: 50% 49%; --gloss: 0.05; --fit: cover;">
+          <img src="assets/collage/optimized/inspo-quote-collage-hero-v1.webp" alt="Black and white inspiration poster" draggable="false" />
+        </div>
+      </article>
+
+      <article class="collage-item" data-id="madeira-photo" style="--x: 442.88px; --y: -29.05px; --w: 286px; --r: -3deg; --z: 37;">
+        <div class="image-card shape-arch" style="--ratio: 3 / 4; --pos: 50% 52%; --gloss: 0.16;">
+          <img src="assets/collage/optimized/madeira-collage-hero-v1.webp" alt="Madeira portrait by the ocean" draggable="false" />
+        </div>
+      </article>
+
+      <a class="collage-item" data-id="discord-pride" href="https://discord.com/users/321668335311781889" draggable="false" style="--x: 1124.89px; --y: 2.44px; --w: 112px; --r: 0deg; --z: 95;">
+        <div class="image-card shape-circle" style="--ratio: 1 / 1; --fit: cover; --pos: center; --gloss: 0.08;">
+          <img src="assets/collage/optimized/discord-pride-collage-still-v1.webp" data-motion="assets/collage/optimized/discord-pride-collage-hero-v1.webp" alt="Animated profile image" draggable="false" />
+        </div>
+      </a>
+
+      <article class="collage-item" data-id="maple-leaf" data-alpha-hit="true" style="--x: 366.52px; --y: 316.67px; --w: 136px; --r: 18deg; --z: 46;">
+        <div class="asset-sticker">
+          <img src="assets/collage/optimized/5cc74335cdad-hero-v1.webp" alt="Maple leaf" draggable="false" />
+        </div>
+      </article>
+
+      <article class="collage-item" data-id="nico-times" style="--x: 69.61px; --y: 334.76px; --w: 352px; --r: -5deg; --z: 11;">
+        <div class="image-card shape-arch" style="--ratio: 16 / 9; --pos: 48% 48%; --gloss: 0.12;">
+          <img src="assets/collage/optimized/nico-times-square-collage-hero-v1.webp" alt="NICO Times Square graphic" draggable="false" />
+        </div>
+      </article>
+
+      <article class="collage-item" data-id="speed-glasses" data-alpha-hit="true" style="--x: 721.29px; --y: 89.84px; --w: 126px; --r: 12deg; --z: 42;">
+        <div class="asset-sticker">
+          <img src="assets/collage/optimized/d81e2a40f7af-hero-v1.webp" alt="Rainbow sport sunglasses" draggable="false" />
+        </div>
+      </article>
+
+      <article class="collage-item" data-id="subway-photo" style="--x: 682.23px; --y: 263.91px; --w: 354px; --r: -1deg; --z: 16;">
+        <div class="image-card shape-squircle" style="--ratio: 3 / 2; --pos: 54% 50%; --gloss: 0.08;">
+          <img src="assets/collage/optimized/nyc-subway-collage-hero-v1.webp" alt="New York subway platform" draggable="false" />
+        </div>
+      </article>
+
+      <article class="collage-item" data-id="wolf-illustration" style="--x: 453.77px; --y: 371.46px; --w: 198px; --r: 9deg; --z: 20;">
+        <div class="image-card shape-circle" style="--ratio: 1 / 1; --pos: 50% 50%; --gloss: 0.06;">
+          <img src="assets/collage/optimized/wolf-square-collage-hero-v1.webp" alt="Wolf moon illustration" draggable="false" />
+        </div>
+      </article>
+
+      <article class="collage-item" data-id="unhappy-sticker" data-alpha-hit="true" style="--x: 826.37px; --y: -55.58px; --w: 94px; --r: 10deg; --z: 70;">
+        <div class="asset-sticker">
+          <img src="assets/collage/optimized/b5978c93097c-hero-v1.webp" alt="Unhappy face sticker" draggable="false" />
+        </div>
+      </article>
+
+      <article class="collage-item" data-id="keychron-k4" data-alpha-hit="true" style="--x: 703.33px; --y: 160.11px; --w: 258px; --r: -7deg; --z: 63;">
+        <div class="asset-sticker">
+          <img src="assets/collage/optimized/8bd261844c4b-hero-v1.webp" alt="Keychron K4 ISO-DE keyboard" draggable="false" />
+        </div>
+      </article>
+
+      <a class="collage-item" data-id="phone" href="https://nicov99.vercel.app/" draggable="false" style="--x: 1036.63px; --y: 99.54px; --w: 160px; --r: 11deg; --z: 107;">
+        <div class="pixel9-card">
+          <div class="pixel9-screen" aria-label="Pixel 9 browser mockup showing nicov99.vercel.app">
+            <div class="pixel9-status" aria-hidden="true">
+              <span>9:41</span>
+              <span class="pixel9-status-icons">
+                <i class="pixel9-signal"></i>
+                <i class="pixel9-battery"></i>
+              </span>
+            </div>
+            <div class="pixel9-shot">
+              <img src="assets/collage/optimized/613dca80892f-hero-v1.webp" alt="nicov99 website mobile screenshot" draggable="false" />
+            </div>
+            <div class="pixel9-camera" aria-hidden="true"></div>
+            <div class="pixel9-browser" aria-hidden="true">
+              <i class="pixel9-browser-lock"></i>
+              <span class="pixel9-url">nicov99.vercel.app</span>
+            </div>
+            <div class="pixel9-homebar" aria-hidden="true"></div>
+          </div>
+        </div>
+      </a>
+
+      <article class="collage-item" data-id="shargeek-charger" data-alpha-hit="true" style="--x: 874.84px; --y: 432.5px; --w: 80px; --r: 5deg; --z: 124;">
+        <div class="asset-sticker">
+          <img src="assets/collage/optimized/8386b342e455-hero-v1.webp" alt="Retro charger with 67 display" draggable="false" />
+        </div>
+      </article>
+
+      <article class="collage-item" data-id="aluminum-can" data-alpha-hit="true" style="--x: 597.9px; --y: 299.57px; --w: 102px; --r: -8deg; --z: 41;">
+        <div class="asset-sticker">
+          <img src="assets/collage/optimized/a691ed647a74-hero-v1.webp" alt="Monster Energy Zero Ultra" draggable="false" />
+        </div>
+      </article>
+
+      <article class="collage-item" data-id="claude" data-alpha-hit="true" style="--x: 378.51px; --y: 207.93px; --w: 50px; --r: 10deg; --z: 171;">
+        <div class="asset-logo-card">
+          <img src="assets/collage/optimized/afcf99a82982-v1.webp" alt="Claude logo" draggable="false" />
+        </div>
+      </article>
+
+      <article class="collage-item" data-id="codex" data-alpha-hit="true" style="--x: 901.52px; --y: 82.99px; --w: 48px; --r: 0deg; --z: 128;">
+        <div class="asset-logo-card">
+          <img src="assets/collage/optimized/9d4419b95554-v1.webp" alt="Codex logo" draggable="false" />
+        </div>
+      </article>
+
+      <a class="collage-item" data-id="github" data-alpha-hit="true" href="https://github.com/NicoM701" draggable="false" style="--x: 1210px; --y: 268px; --w: 48px; --r: -12deg; --z: 132;">
+        <div class="asset-logo-card">
+          <img src="assets/collage/optimized/2b723ddc4f98-v1.webp" alt="GitHub logo" draggable="false" />
+        </div>
+      </a>
+
+      <article data-alpha-hit="true" class="collage-item" data-id="minecraft" style="--x: 187.1px; --y: 307.16px; --w: 56px; --r: -6deg; --z: 21;">
+        <div class="asset-logo-card">
+          <img src="assets/collage/optimized/minecraft-v1.webp" alt="Minecraft block" draggable="false" />
+        </div>
+      </article>
+
+      <article class="collage-item" data-id="pixel-eyes" data-alpha-hit="true" style="--x: 309.71px; --y: 507.33px; --w: 164px; --r: 12deg; --z: 41;">
+        <div class="asset-sticker">
+          <img src="assets/collage/optimized/6d0a1fd1afc8-v1.webp" alt="Pixel eyes" draggable="false" />
+        </div>
+      </article>
+
+      <article class="collage-item" data-id="old-nm-logo" style="--x: 393.63px; --y: -14.32px; --w: 72px; --r: 8deg; --z: 59;">
+        <div class="asset-sticker">
+          <img class="old-logo-animation" src="assets/collage/optimized/old-logo-still-v1.webp" data-motion="assets/collage/optimized/old-logo-v2.webp" alt="Animated old Nico logo" draggable="false" />
+        </div>
+      </article>
+
+      <article class="collage-item" data-id="love-emote" style="--x: 678.34px; --y: 506.32px; --w: 74px; --r: 7deg; --z: 111;">
+        <div class="asset-sticker">
+          <img src="assets/collage/optimized/love-still-v1.webp" data-motion="assets/collage/optimized/love-hero-v1.webp" alt="Animated love emote" draggable="false" />
+        </div>
+      </article>
+
+      <article class="collage-item" data-id="peepo-shy" style="--x: 1033.89px; --y: 453.28px; --w: 64px; --r: -9deg; --z: 122;">
+        <div class="asset-sticker">
+          <img src="assets/collage/optimized/peepo-shy-still-v1.webp" data-motion="assets/collage/optimized/peepo-shy-hero-v1.webp" alt="Animated shy emote" draggable="false" />
+        </div>
+      </article>
+
+      <article class="collage-item" data-id="booba-emote" style="--x: 47.21px; --y: 240.36px; --w: 68px; --r: -13deg; --z: 112;">
+        <div class="asset-sticker">
+          <img src="assets/collage/optimized/booba-still-v1.webp" data-motion="assets/collage/optimized/booba-hero-v1.webp" alt="Animated emote" draggable="false" />
+        </div>
+      </article>
+
+      <article class="collage-item" data-id="signature-nico" data-alpha-hit="true" style="--x: 542.02px; --y: 253.16px; --w: 90px; --r: -5deg; --z: 65;">
+        <div class="asset-sticker">
+          <img src="assets/collage/optimized/43ce723c3098-v1.webp" alt="Nico signature" draggable="false" />
+        </div>
+      </article>
+
+      <article class="collage-item" data-id="drop-pb" data-alpha-hit="true" style="--x: 938.22px; --y: -35.77px; --w: 184px; --r: 4deg; --z: 41;">
+        <div class="asset-sticker shape-cut" style="--ratio: 1080 / 1350; --fit: cover;">
+          <img src="assets/collage/optimized/55a561475de0-hero-v1.webp" alt="PB.png" draggable="false" />
+        </div>
+      </article>
+
+      <article class="collage-item" data-id="drop-gfpocjmpu4sm8tct5sugy-1034-irzxs" style="--x: 1118.16px; --y: 326.87px; --w: 132px; --r: 13deg; --z: 87;">
+        <div class="image-card shape-rect" style="--ratio: 480 / 853; --fit: cover; --pos: center; --gloss: 0.08;">
+          <video poster="assets/collage/optimized/18ba2db69b9a07-poster-v1.webp" data-src="assets/collage/18ba2db69b9a07.mp4" aria-label="GfpOcJmPU4SM8TcT5SUgY.1034.IRZXSOY.mp4" autoplay loop muted playsinline preload="metadata" draggable="false"></video>
+        </div>
+      </article>
+
+      <article class="collage-item" data-id="drop-hcwoavvwuaaeuxs" style="--x: 156.02px; --y: 181.24px; --w: 162px; --r: -9deg; --z: 1;">
+        <div class="image-card shape-squircle" style="--ratio: 1080 / 1350; --fit: cover; --pos: center; --gloss: 0.08;">
+          <img src="assets/collage/optimized/8b3f31214f6d-hero-v1.webp" alt="Nico in Jackboys look" draggable="false" />
+        </div>
+      </article>
+
+      <article class="collage-item" data-id="t3-code-nightly" data-alpha-hit="true" style="--x: 974px; --y: 191px; --w: 72px; --r: -8deg; --z: 132;">
+        <div class="asset-sticker"><img src="assets/collage/optimized/23874b8abfd2-hero-v1.webp" alt="T3 Code Nightly" draggable="false" style="filter: drop-shadow(0 3px 5px rgb(0 0 0 / .18));" /></div>
+      </article>
+
+      <article class="collage-item" data-id="pulsar-mouse" data-alpha-hit="true" style="--x: 303.28px; --y: 238.37px; --w: 172px; --r: 0deg; --z: 45;">
+        <div class="asset-sticker"><img src="assets/collage/optimized/5886cab54370-hero-v1.webp" alt="Pulsar X2 CrazyLight Mini Sunset Haze" draggable="false" /></div>
+      </article>
+
+      <article class="collage-item" data-id="drop-macbook-pro-silver" data-alpha-hit="true" style="--x: 704.52px; --y: -22.62px; --w: 262px; --r: -7deg; --z: 36;">
+        <div class="asset-sticker"><img src="assets/collage/optimized/6f218476dc01-hero-v1.webp" alt="MacBook Pro Silver" draggable="false" /></div>
+      </article>
+    </section>
+    </div>
+      <div class="intro wrap">
+        <h1 id="name">
+          <span data-en="Hi, I’m Nico">Hi, ich bin Nico</span>
+          <button type="button" class="smile-button" aria-label="Zwinkern" data-label="Wink">
+            <svg class="smile" viewBox="0 0 18 18" fill="#000" aria-hidden="true">
+              <path fill="currentColor" d="M6 0h6v1h2v1h1v1h1v1h1v2h1v6h-1v2h-1v1h-1v1h-1v1h-2v1H6v-1H4v-1H3v-1H2v-1H1v-2H0V6h1V4h1V3h1V2h1V1h2Z"/>
+              <path d="M5 5h2v4H5zM3 10h2v2H3zm2 2h2v1H5zm2 1h4v1H7zm4-1h2v1h-2zm2-2h2v2h-2z"/>
+              <path class="eye" d="M11 5h2v4h-2z"/>
+              <path class="wink" d="M10 7h1V6h3v1h1v1h-1V7h-3v1h-1z"/>
+            </svg>
+          </button>
+        </h1>
+        <p data-en="I build software for myself, for my friends and sometimes just out of curiosity.">Ich baue Software für mich und meine Freunde. Manchmal auch nur, weil ich wissen will, ob’s geht.</p>
+        <a class="round skip" href="#projects" aria-label="Zu den Projekten" data-label="Go to projects"><svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg></a>
+      </div>
+    </section>
+
+    <section id="projects" class="projects wrap" aria-labelledby="work-heading">
+      <h2 id="work-heading" data-en="Selected work">Ausgewählte Projekte</h2>
+      <div class="works">
+        <article>
+          <button type="button" class="demo island" aria-pressed="false" aria-label="Nachtansicht der Startinsel" data-label="Night view of the spawn island">
+            <img data-src="assets/work/island-day.webp" alt="" width="900" height="630" decoding="async" fetchpriority="low">
+            <img class="night" data-src="assets/work/island-night.webp" alt="" width="900" height="630" decoding="async" fetchpriority="low">
+            <span class="control">
+              <svg class="moon" viewBox="0 0 24 24"><path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/></svg>
+              <svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg>
+            </span>
+          </button>
+          <h3>Minenachten</h3>
+          <p data-en="Our winter Minecraft server. I built the website to get everyone from picking a modpack to meeting up on a floating island.">Im Winter spielen wir zusammen Minecraft. Für unseren Server habe ich eine Website gebaut, auf der sich alle anmelden und ihr Modpack aussuchen können.</p>
+          <a class="external" href="https://minenachten.vercel.app/" target="_blank" rel="noopener"><span data-en="Visit the site">Zur Website</span><svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg></a>
+        </article>
+        <article>
+          <button type="button" class="demo prism" aria-pressed="false" aria-label="Stumme Prism-Vorschau abspielen" data-label="Play silent Prism preview">
+            <video muted playsinline preload="none" data-poster="assets/work/prism.webp" src="assets/work/prism.mp4"></video>
+            <span class="video-error" hidden role="status" data-en="Couldn’t play the preview. Try again.">Vorschau nicht verfügbar. Erneut versuchen.</span>
+            <span class="control">
+              <svg class="play" viewBox="0 0 24 24"><path d="M6 4v16l14-8Z"/></svg>
+              <svg class="pause" viewBox="0 0 24 24"><path d="M6 4h4v16H6zm8 0h4v16h-4z"/></svg>
+            </span>
+          </button>
+          <h3>Prism Classic</h3>
+          <p data-en="I missed the visualizations in Windows Media Player. So I built my own visualizer with 40 presets that react to the music in real time.">Weißt du noch, wie im Windows Media Player die Farben zur Musik getanzt haben? Das wollte ich wiederhaben. Inzwischen hat mein Visualizer 40 Presets.</p>
+        </article>
+        <article>
+          <div class="demo calculator" role="group" aria-labelledby="calculator-title">
+            <div class="load">
+              <button type="button" class="control" aria-label="2,5 kg weniger" data-label="Subtract 2.5 kg" data-step="-2.5">−</button>
+              <output class="weight"></output>
+              <button type="button" class="control" aria-label="2,5 kg mehr" data-label="Add 2.5 kg" data-step="2.5">+</button>
+            </div>
+            <div class="bar" aria-hidden="true"></div>
+            <div class="breakdown">
+              <span id="calculator-title" data-en="Plates per side">Scheiben pro Seite</span>
+              <strong></strong>
+            </div>
+          </div>
+          <h3>FORM</h3>
+          <p data-en="My fitness app for Home Assistant guides me through workouts and tracks my progress. I log meals by voice or photo.">FORM ist meine Fitness-App für Home Assistant. Sie führt mich durchs Training und zeigt mir meine Fortschritte. Mein Essen tracke ich per Foto oder Sprache.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="about" class="about wrap" aria-labelledby="about-heading">
+      <h2 id="about-heading" data-en="About me">Über mich</h2>
+      <div>
+        <p data-en="I like getting from “what if?” to “give this a try” as quickly as I can.">Von „Was wäre, wenn …“ zu „Probier mal!“ kann’s mir gar nicht schnell genug gehen.</p>
+        <p data-en="I’m Nico, a computer science graduate from Germany. I love getting lost in the details. Take our Minecraft server. I built a replay button for that “Wait, what just killed me?” moment. One click in chat replays the last few seconds. Switch cameras and you can see what snuck up behind you.">Ich bin Nico, Informatiker aus Deutschland. Ich kann mich herrlich in Details verlieren. Für die Frage „Hä, was hat mich denn jetzt erwischt?“ habe ich auf unserem Minecraft-Server extra ein Replay gebaut. Ein Klick im Chat zeigt dir die letzten Sekunden vor deinem Tod. Wechselst du die Kamera, siehst du auch, was sich von hinten angeschlichen hat.</p>
+        <img class="signature" src="assets/collage/optimized/43ce723c3098-v1.webp" alt="" decoding="async">
+      </div>
+    </section>
+  </main>
+
+  <footer id="contact">
+    <div class="wrap">
+      <h2>
+        <span data-en="Say hi">Sag Hallo</span>
+        <button class="heart-button" type="button" aria-label="Herz brechen" data-label="Break the heart">
+          <svg class="heart" viewBox="0 0 16 14" fill="currentColor" aria-hidden="true">
+            <defs>
+              <path id="heart" d="M2 0H6V1H7V2H9V1H10V0H14V1H15V2H16V7H15V8H14V9H13V10H12V11H11V12H10V13H9V14H7V13H6V12H5V11H4V10H3V9H2V8H1V7H0V2H1V1H2Z"/>
+              <clipPath id="left-half"><path d="M0 0H8V4H7V6H9V8H8V10H7V12H8V14H0Z"/></clipPath>
+              <clipPath id="right-half"><path d="M16 0H8V4H7V6H9V8H8V10H7V12H8V14H16Z"/></clipPath>
+            </defs>
+            <use class="whole" href="#heart"/>
+            <g class="piece left"><use href="#heart" clip-path="url(#left-half)"/></g>
+            <g class="piece right"><use href="#heart" clip-path="url(#right-half)"/></g>
+          </svg>
+        </button>
+      </h2>
+      <div class="links">
+        <a class="external" href="https://discord.com/users/321668335311781889">Discord<svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg></a>
+        <a class="external" href="https://github.com/NicoM701">GitHub<svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg></a>
+        <a class="round" href="#top" aria-label="Nach oben" data-label="Back to top"><svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg></a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (() => {
+      const STAGE_WIDTH = 1320;
+      const STAGE_HEIGHT = 660;
+      const MOBILE_STAGE_WIDTH = 520;
+      const MOBILE_STAGE_HEIGHT = 680;
+      const DESKTOP_VISUAL_OFFSET_X = 34;
+      const MOBILE_LAYOUT = {
+        // Top crown: dark quote poster + white NM logo on its black corner, MacBook + laptop sticker + Discord/PB
+        "quote-poster": { x: 18, y: 26, w: 256, r: -2, z: 6 },
+        "old-nm-logo": { x: 198, y: 10, w: 52, r: 8, z: 59 },
+        "drop-macbook-pro-silver": { x: 266, y: 18, w: 180, r: -7, z: 36 },
+        "unhappy-sticker": { x: 358, y: 8, w: 64, r: 10, z: 70 },
+        "discord-pride": { x: 424, y: 42, w: 78, r: 0, z: 95 },
+        "drop-pb": { x: 364, y: 92, w: 130, r: 4, z: 41 },
+
+        // Centerpiece: Madeira arch + NICO signature on ledge, orbiting left/right desktop clusters
+        "madeira-photo": { x: 138, y: 112, w: 200, r: -3, z: 37 },
+        "signature-nico": { x: 202, y: 310, w: 70, r: -5, z: 65 },
+        "speed-glasses": { x: 304, y: 118, w: 94, r: 12, z: 181 },
+        "codex": { x: 374, y: 158, w: 38, r: 0, z: 128 },
+        "keychron-k4": { x: 288, y: 204, w: 178, r: -7, z: 63 },
+        "drop-hcwoavvwuaaeuxs": { x: 30, y: 150, w: 124, r: -9, z: 1 },
+        "booba-emote": { x: 12, y: 188, w: 50, r: -13, z: 112 },
+        "claude": { x: 118, y: 204, w: 38, r: 10, z: 171 },
+        "pulsar-mouse": { x: 64, y: 244, w: 122, r: 0, z: 45 },
+        "minecraft": { x: 42, y: 312, w: 44, r: -6, z: 21 },
+        "maple-leaf": { x: 102, y: 320, w: 92, r: 18, z: 183 },
+        "nico-times": { x: 16, y: 344, w: 220, r: -5, z: 11 },
+
+        // Lower interlocking cluster: subway + Monster + wolf + pixel-eyes + video + 67 charger + phone + emotes
+        "subway-photo": { x: 238, y: 294, w: 226, r: -1, z: 16 },
+        "aluminum-can": { x: 240, y: 340, w: 76, r: -8, z: 185 },
+        "wolf-illustration": { x: 132, y: 416, w: 146, r: 9, z: 20 },
+        "pixel-eyes": { x: 14, y: 452, w: 112, r: 12, z: 182 },
+        "drop-gfpocjmpu4sm8tct5sugy-1034-irzxs": { x: 64, y: 472, w: 104, r: -6, z: 18 },
+        "t3-code-nightly": { x: 344, y: 392, w: 54, r: -8, z: 132 },
+        "phone": { x: 374, y: 398, w: 114, r: 10, z: 107 },
+        "github": { x: 458, y: 496, w: 40, r: -12, z: 132 },
+        "shargeek-charger": { x: 276, y: 438, w: 72, r: 5, z: 124 },
+        "love-emote": { x: 204, y: 540, w: 62, r: 7, z: 111 },
+        "peepo-shy": { x: 342, y: 554, w: 56, r: -9, z: 122 }
+      };
+      const board = document.querySelector("#moodboard");
+      const viewport = board.parentElement;
+      const items = Array.from(document.querySelectorAll(".collage-item"));
+      const initial = new Map();
+      const alphaHitCanvases = new WeakMap();
+      let active = null;
+      let cameraPan = null;
+      const camera = { left: 0, top: 0, scale: 1, mobile: false, layoutMode: null };
+      const isPortraitMobile = () => window.innerWidth <= 760 || (window.innerWidth < window.innerHeight && window.innerWidth <= 900);
+
+      const toNumber = (value) => Number.parseFloat(String(value).replace("px", ""));
+      const hashId = (value) => {
+        let hash = 0;
+        for (let index = 0; index < value.length; index += 1) {
+          hash = (hash * 31 + value.charCodeAt(index)) >>> 0;
+        }
+        return hash;
+      };
+
+      const getAlphaContext = (img) => {
+        if (!img || !img.complete || !img.naturalWidth || !img.naturalHeight) return null;
+        if (alphaHitCanvases.has(img)) return alphaHitCanvases.get(img);
+        const canvas = document.createElement("canvas");
+        canvas.width = img.naturalWidth;
+        canvas.height = img.naturalHeight;
+        const context = canvas.getContext("2d", { willReadFrequently: true });
+        try {
+          context.drawImage(img, 0, 0);
+          context.getImageData(0, 0, 1, 1);
+          alphaHitCanvases.set(img, context);
+          return context;
+        } catch {
+          alphaHitCanvases.set(img, null);
+          return null;
+        }
+      };
+
+      const hitsVisiblePixel = (item, event) => {
+        if (item.dataset.alphaHit !== "true") return true;
+        const img = item.querySelector("img");
+        const context = getAlphaContext(img);
+        if (!context) return true;
+
+        const point = stagePoint(event);
+        const left = toNumber(item.style.left);
+        const top = toNumber(item.style.top);
+        const width = item.offsetWidth;
+        const height = item.offsetHeight;
+        const radians = (toNumber(getComputedStyle(item).getPropertyValue("--r")) * Math.PI) / 180;
+        const dx = point.x - (left + width / 2);
+        const dy = point.y - (top + height / 2);
+        const localX = dx * Math.cos(-radians) - dy * Math.sin(-radians) + width / 2;
+        const localY = dx * Math.sin(-radians) + dy * Math.cos(-radians) + height / 2;
+
+        if (localX < 0 || localY < 0 || localX >= width || localY >= height) return false;
+
+        const pixelX = Math.floor((localX / width) * img.naturalWidth);
+        const pixelY = Math.floor((localY / height) * img.naturalHeight);
+        try {
+          const alpha = context.getImageData(pixelX, pixelY, 1, 1).data[3];
+          return alpha > 16;
+        } catch {
+          return true;
+        }
+      };
+
+      const clearAlphaMiss = () => {
+        items.forEach((item) => item.classList.remove("is-alpha-miss"));
+      };
+
+      const updateAlphaCursor = (event) => {
+        const item = event.target.closest('.collage-item[data-alpha-hit="true"]');
+        clearAlphaMiss();
+        if (!item) return;
+        item.classList.toggle("is-alpha-miss", !hitsVisiblePixel(item, event));
+      };
+
+      const itemFromPoint = (event, skipItem) => {
+        if (skipItem) skipItem.style.pointerEvents = "none";
+        const found = document.elementFromPoint(event.clientX, event.clientY)?.closest(".collage-item");
+        if (skipItem) skipItem.style.pointerEvents = "";
+        return found;
+      };
+
+      // Batch computed-style reads before style writes to avoid per-item forced reflows.
+      const measured = items.map((item) => {
+        const styles = getComputedStyle(item);
+        return {
+          item,
+          x: toNumber(styles.left),
+          y: toNumber(styles.top),
+          w: toNumber(styles.width),
+          r: toNumber(styles.getPropertyValue("--r")),
+          z: Number(styles.zIndex) || 1
+        };
+      });
+      let topZ = measured.reduce((max, entry) => Math.max(max, entry.z), 1);
+
+      measured.forEach(({ item, x, y, w, r, z }) => {
+        const hash = hashId(item.dataset.id || "");
+        const hoverRotation = ((hash % 65) - 32) / 10 || 1.6;
+        const hoverLift = -(((hash >>> 7) % 4) + 1);
+        const hoverScale = 1 + ((hash >>> 11) % 8) / 1000;
+        initial.set(item.dataset.id, { x, y, w, r, z });
+        item.style.left = `${x}px`;
+        item.style.top = `${y}px`;
+        item.style.setProperty("--hover-r", `${hoverRotation.toFixed(1)}deg`);
+        item.style.setProperty("--hover-y", `${hoverLift}px`);
+        item.style.setProperty("--hover-scale", hoverScale.toFixed(3));
+      });
+
+      const applyLayoutMode = (useMobile) => {
+        const mode = useMobile ? "mobile" : "desktop";
+        if (camera.layoutMode === mode) return;
+        camera.layoutMode = mode;
+        document.documentElement.style.setProperty("--stage-w", `${useMobile ? MOBILE_STAGE_WIDTH : STAGE_WIDTH}px`);
+        document.documentElement.style.setProperty("--stage-h", `${useMobile ? MOBILE_STAGE_HEIGHT : STAGE_HEIGHT}px`);
+        let maxZ = 1;
+        items.forEach((item) => {
+          const entry = useMobile ? MOBILE_LAYOUT[item.dataset.id] : initial.get(item.dataset.id);
+          if (!entry) return;
+          item.style.left = `${entry.x}px`;
+          item.style.top = `${entry.y}px`;
+          item.style.width = `${entry.w}px`;
+          item.style.setProperty("--r", `${entry.r}deg`);
+          item.style.zIndex = entry.z;
+          if (entry.z > maxZ) maxZ = entry.z;
+        });
+        topZ = maxZ;
+      };
+
+      const applyCamera = () => {
+        document.documentElement.style.setProperty("--stage-scale", camera.scale.toFixed(4));
+        board.style.left = `${camera.left}px`;
+        board.style.top = `${camera.top}px`;
+        document.documentElement.classList.add("stage-ready");
+      };
+
+      const fitStage = () => {
+        const useMobileStage = isPortraitMobile();
+        applyLayoutMode(useMobileStage);
+        camera.mobile = false;
+
+        if (useMobileStage) {
+          const scale = Math.min((window.innerWidth - 16) / MOBILE_STAGE_WIDTH, (viewport.clientHeight - 48) / MOBILE_STAGE_HEIGHT, 1);
+          camera.scale = scale;
+          camera.left = (window.innerWidth - MOBILE_STAGE_WIDTH * scale) / 2;
+          camera.top = (viewport.clientHeight - MOBILE_STAGE_HEIGHT * scale) / 2 - 8;
+          applyCamera();
+          return;
+        }
+
+        const scale = Math.min(window.innerWidth / STAGE_WIDTH, viewport.clientHeight / STAGE_HEIGHT, 1);
+        camera.scale = scale;
+        camera.left = (window.innerWidth - STAGE_WIDTH * scale) / 2 + DESKTOP_VISUAL_OFFSET_X * scale;
+        camera.top = (viewport.clientHeight - STAGE_HEIGHT * scale) / 2;
+        applyCamera();
+      };
+
+      const panCamera = () => {};
+
+      const startCameraPan = () => {};
+
+      const endCameraPan = (event) => {
+        if (!cameraPan || cameraPan.pointerId !== event.pointerId) return false;
+        board.releasePointerCapture(event.pointerId);
+        cameraPan = null;
+        clearAlphaMiss();
+        return true;
+      };
+
+      const stagePoint = (event) => {
+        const rect = board.getBoundingClientRect();
+        const baseWidth = camera.layoutMode === "mobile" ? MOBILE_STAGE_WIDTH : STAGE_WIDTH;
+        const scale = camera.scale || rect.width / baseWidth;
+        return {
+          x: (event.clientX - rect.left) / scale,
+          y: (event.clientY - rect.top) / scale,
+          scale
+        };
+      };
+
+      let lastRelease = null;
+
+      const startDrag = (item, event) => {
+        if (!item) return;
+        const point = stagePoint(event);
+        active = {
+          item,
+          pointerId: event.pointerId,
+          startX: point.x,
+          startY: point.y,
+          moved: false,
+          offsetX: point.x - toNumber(item.style.left),
+          offsetY: point.y - toNumber(item.style.top),
+          originalZ: Number(getComputedStyle(item).zIndex) || initial.get(item.dataset.id).z
+        };
+        topZ += 1;
+        item.style.zIndex = topZ;
+        item.classList.add("is-dragging");
+        item.setPointerCapture(event.pointerId);
+      };
+
+      board.addEventListener("pointerdown", (event) => {
+        let item = event.target.closest(".collage-item");
+        if (!item) {
+          startCameraPan(event);
+          return;
+        }
+        if (!hitsVisiblePixel(item, event)) {
+          item = itemFromPoint(event, item);
+          if (!item || !hitsVisiblePixel(item, event)) {
+            startCameraPan(event);
+            return;
+          }
+        }
+        startDrag(item, event);
+      });
+
+      board.addEventListener("pointermove", (event) => {
+        if (cameraPan) {
+          if (cameraPan.pointerId !== event.pointerId) return;
+          panCamera(event.clientX - cameraPan.clientX, event.clientY - cameraPan.clientY);
+          cameraPan.clientX = event.clientX;
+          cameraPan.clientY = event.clientY;
+          return;
+        }
+        if (!active) {
+          updateAlphaCursor(event);
+          return;
+        }
+        if (active.pointerId !== event.pointerId) return;
+        const point = stagePoint(event);
+        if (Math.hypot(point.x - active.startX, point.y - active.startY) > 4) {
+          active.moved = true;
+        }
+        active.item.style.left = `${point.x - active.offsetX}px`;
+        active.item.style.top = `${point.y - active.offsetY}px`;
+      });
+
+      const fallen = new Set();
+      const fallAway = (item) => {
+        fallen.add(item);
+        item.style.pointerEvents = "none";
+        const start = performance.now();
+        const y = toNumber(item.style.top);
+        const rotation = toNumber(getComputedStyle(item).getPropertyValue("--r"));
+        const frame = (now) => {
+          const t = (now - start) / 1000;
+          item.style.top = `${y + 100 * t + 900 * t * t}px`;
+          item.style.transform = `rotate(${rotation + 180 * t + 300 * t * t}deg)`;
+          if (t < 2) requestAnimationFrame(frame);
+          else item.hidden = true;
+        };
+        requestAnimationFrame(frame);
+      };
+      const endDrag = (event) => {
+        if (!active || active.pointerId !== event.pointerId) return;
+        active.item.classList.remove("is-dragging");
+        active.item.releasePointerCapture(event.pointerId);
+        active.item.style.zIndex = active.originalZ;
+        lastRelease = {
+          item: active.item,
+          moved: active.moved,
+          time: performance.now()
+        };
+        if (event.type === "pointerup" && active.moved && Math.random() < 0.1) fallAway(active.item);
+        active = null;
+      };
+
+      board.addEventListener("pointerup", (event) => {
+        if (endCameraPan(event)) return;
+        endDrag(event);
+      });
+      board.addEventListener("pointercancel", (event) => {
+        if (endCameraPan(event)) return;
+        endDrag(event);
+      });
+      board.addEventListener("pointerleave", clearAlphaMiss);
+
+      board.addEventListener("click", (event) => {
+        const item = event.target.closest(".collage-item");
+        if (!item?.matches("a[href]")) return;
+        const justDragged =
+          lastRelease?.item === item &&
+          lastRelease.moved &&
+          performance.now() - lastRelease.time < 350;
+        if (justDragged) event.preventDefault();
+      });
+
+      window.addEventListener("resize", fitStage);
+      fitStage();
+    })();
+  </script>
+  <script src="site.js"></script>
+  <script src="portfolio.js"></script>
+</body>
+</html>

@@ -17,8 +17,40 @@
     heart.classList.remove('broken');
   });
 
+  const loadDeferredMedia = (el) => {
+    if (el.dataset.src) {
+      el.src = el.dataset.src;
+      delete el.dataset.src;
+    }
+    if (el.dataset.poster) {
+      el.poster = el.dataset.poster;
+      delete el.dataset.poster;
+    }
+  };
+
+  const hydrateWorkMedia = () => {
+    const targets = document.querySelectorAll('#projects img[data-src], #projects video[data-poster]');
+    if (!targets.length) return;
+    if (typeof IntersectionObserver !== 'function') {
+      targets.forEach(loadDeferredMedia);
+      return;
+    }
+    const workObserver = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        loadDeferredMedia(entry.target);
+        workObserver.unobserve(entry.target);
+      }
+    }, { rootMargin: '600px' });
+    targets.forEach(el => workObserver.observe(el));
+  };
+
+  if (document.readyState === 'complete') hydrateWorkMedia();
+  else addEventListener('load', () => setTimeout(hydrateWorkMedia, 0), { once: true });
+
   const island = document.querySelector('.island');
   island.addEventListener('click', () => {
+    island.querySelectorAll('img[data-src]').forEach(loadDeferredMedia);
     island.ariaPressed = String(island.ariaPressed !== 'true');
   });
 
@@ -26,6 +58,7 @@
   const video = prism.querySelector('video');
   const error = prism.querySelector('.video-error');
   prism.addEventListener('click', () => {
+    loadDeferredMedia(video);
     if (!video.paused) return video.pause();
     error.hidden = true;
     if (video.error) video.load();
