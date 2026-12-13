@@ -224,7 +224,7 @@ h3 { font-size: clamp(27px, 2.5vw, 36px); letter-spacing: -.052em; margin: .8em 
 .about h2 { font-size: clamp(24px, 2.5vw, 36px); }
 .about p:first-child { font-size: clamp(30px, 3.65vw, 54px); line-height: 1.12; letter-spacing: -.055em; text-wrap: balance; }
 .about p + p { max-width: 55ch; margin-top: 32px; }
-.signature { display: block; width: 90px; margin-top: 26px; transform: rotate(-6deg); }
+.signature { display: block; width: 90px; height: auto; margin-top: 26px; transform: rotate(-6deg); }
 footer { overflow: clip; }
 footer .wrap, .links { display: flex; align-items: center; justify-content: space-between; }
 footer h2 { display: flex; align-items: center; gap: .22em; font-size: clamp(46px, 6.6vw, 94px); }
